@@ -23,7 +23,12 @@
     "test": "vitest run",
     "demo": "node scripts/demo.mjs",
     "docs:rules": "node scripts/rules-doc.ts",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "icon": "node scripts/make-icon.mjs",
+    "site:build": "tailwindcss -i site/src/input.css -o site/public/styles.css --minify",
+    "site:dev": "tailwindcss -i site/src/input.css -o site/public/styles.css --watch",
+    "configure": "node scripts/configure.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "prepublishOnly": "npm run check:release && npm run typecheck && npm test && npm run build"
   },
   "keywords": [
     "security",
@@ -35,7 +40,9 @@
     "cli"
   ],
   "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
     "@types/node": "26.6.11",
+    "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vitest": "4.1.12"
   }

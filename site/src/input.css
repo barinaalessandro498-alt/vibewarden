@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@source "../public";
+
+@theme {
+  --color-ink: #0a0e0c;
+  --color-panel: #111714;
+  --color-panel-2: #161e1a;
+  --color-line: #233029;
+  --color-text: #e8eeea;
+  --color-muted: #9aa8a0;
+  --color-mint: #3ee6a3;
+  --color-mint-dark: #0f3a2a;
+  --color-warn: #f5b33d;
+  --color-danger: #f26169;
+  --color-info: #7cc3e6;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+/* Terminale animato della demo: le righe compaiono una dopo l'altra. */
+.term-line {
+  opacity: 0;
+  transform: translateY(4px);
+  animation: term-in 0.35s ease-out forwards;
+}
+.d1 { animation-delay: 0.4s; }
+.d2 { animation-delay: 1.4s; }
+.d3 { animation-delay: 1.8s; }
+.d4 { animation-delay: 2.4s; }
+.d5 { animation-delay: 2.7s; }
+.d6 { animation-delay: 3s; }
+.d7 { animation-delay: 3.6s; }
+.d8 { animation-delay: 3.9s; }
+.d9 { animation-delay: 4.2s; }
+.d10 { animation-delay: 4.8s; }
+.d11 { animation-delay: 5.1s; }
+.d12 { animation-delay: 5.8s; }
+.d13 { animation-delay: 6.3s; }
+
+@keyframes term-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.typed {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  width: 0;
+  animation: typing 0.9s steps(22, end) 0.2s forwards;
+}
+@keyframes typing {
+  to { width: 22ch; }
+}
+
+.caret::after {
+  content: "▋";
+  margin-left: 2px;
+  color: var(--color-mint);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .term-line, .typed { animation: none; opacity: 1; transform: none; width: auto; }
+  .caret::after { animation: none; }
+}
+
+[hidden] { display: none !important; }

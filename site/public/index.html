@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeWarden: la sicurezza delle app create con l'AI</title>
+<meta name="description" content="Trova chiavi API esposte, tabelle Supabase aperte, regole Firebase e dipendenze vulnerabili nelle app create con Claude Code, Cursor, Lovable e Bolt. Tutto in locale: il tuo codice non lascia mai il tuo computer.">
+<meta property="og:title" content="VibeWarden: la sicurezza delle app create con l'AI">
+<meta property="og:description" content="Trova i problemi di sicurezza e ti dà il prompt per correggerli. Il tuo codice non lascia mai il tuo computer.">
+<meta property="og:image" content="https://vibewarden.pages.dev/icon.png">
+<meta property="og:url" content="https://vibewarden.pages.dev/">
+<meta name="theme-color" content="#0a0e0c">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" defer></script>
+</head>
+<body class="bg-ink text-text font-sans antialiased">
+
+<header class="border-b border-line">
+  <nav class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4" aria-label="Principale">
+    <a href="/" class="flex items-center gap-2 text-lg font-bold">
+      <img src="/favicon.png" alt="" width="28" height="28" class="rounded-md">
+      VibeWarden
+    </a>
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
+      <a class="hover:text-text" href="#come-funziona">Come funziona</a>
+      <a class="hover:text-text" href="#cosa-trova">Cosa trova</a>
+      <a class="hover:text-text" href="#prezzi">Prezzi</a>
+      <a class="hover:text-text" href="#faq">FAQ</a>
+      <a class="rounded-lg border border-line px-3 py-1.5 text-text hover:border-mint" href="https://github.com/<utente-github>/vibewarden">GitHub</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 lg:grid-cols-2 lg:pt-24">
+    <div>
+      <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs text-muted">
+        <span class="h-2 w-2 rounded-full bg-mint"></span> Per app create con Claude Code, Cursor, Lovable e Bolt
+      </p>
+      <h1 class="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+        L'app l'ha scritta l'AI.<br><span class="text-mint">Chi controlla la sicurezza?</span>
+      </h1>
+      <p class="mt-6 max-w-xl text-lg text-muted">
+        VibeWarden trova in pochi secondi chiavi API esposte, tabelle Supabase aperte a tutti, regole Firebase, file <code class="font-mono text-text">.env</code> nel repository e dipendenze vulnerabili. Ti spiega ogni problema in parole semplici e ti dà il <strong class="text-text">prompt pronto da incollare</strong> nel tuo assistente AI per correggerlo.
+      </p>
+      <div class="mt-8 flex max-w-xl items-center gap-2 rounded-xl border border-line bg-panel p-2 pl-4 font-mono">
+        <span class="text-mint" aria-hidden="true">$</span>
+        <code id="install-cmd" class="flex-1 overflow-x-auto whitespace-nowrap text-sm sm:text-base">npx vibewarden scan</code>
+        <button type="button" data-copy="install-cmd" class="rounded-lg bg-mint px-3 py-2 text-sm font-semibold text-ink hover:brightness-110">Copia</button>
+      </div>
+      <p class="mt-3 text-sm text-muted">Gratis e open source · Nessun account · Richiede Node.js 22</p>
+    </div>
+
+    <!-- Terminale animato -->
+    <figure class="overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl shadow-black/40" aria-label="Esempio di scansione">
+      <div class="flex items-center gap-2 border-b border-line px-4 py-3">
+        <span class="h-3 w-3 rounded-full bg-danger/80"></span><span class="h-3 w-3 rounded-full bg-warn/80"></span><span class="h-3 w-3 rounded-full bg-mint/80"></span>
+        <span class="ml-2 text-xs text-muted">bookit, la mia app</span>
+        <button type="button" id="replay" class="ml-auto text-xs text-muted hover:text-text">Riproduci ↻</button>
+      </div>
+      <div id="terminal" class="overflow-x-auto p-5 font-mono text-[13px] leading-6">
+        <div><span class="text-mint">$</span> <span class="typed">npx vibewarden scan</span></div>
+        <div class="term-line d1 text-muted">VibeWarden · progetto "bookit" · 32 file analizzati in 0,5 s</div>
+        <div class="term-line d2 mt-2">Punteggio: <span class="font-bold text-danger">11/100 ██░░░░░░░░ a rischio</span></div>
+        <div class="term-line d3 mt-3"><span class="rounded bg-danger px-1.5 font-bold text-ink">CRITICA</span> <span class="text-muted">SEC010</span> Segreto visibile dal browser</div>
+        <div class="term-line d4 pl-4 text-muted underline">.env.local:2</div>
+        <div class="term-line d5 pl-4">Segreto: sk-proj-…XaoF (OpenAI API key)</div>
+        <div class="term-line d6 mt-3"><span class="rounded bg-danger px-1.5 font-bold text-ink">CRITICA</span> <span class="text-muted">SUP001</span> Tabella Supabase senza RLS</div>
+        <div class="term-line d7 pl-4 text-muted underline">supabase/migrations/init.sql:5</div>
+        <div class="term-line d8 pl-4">Chiunque abbia la chiave pubblica può leggerla e modificarla.</div>
+        <div class="term-line d9 mt-3"><span class="rounded bg-warn px-1.5 font-bold text-ink">ALTA</span> <span class="text-muted">DEP001</span> lodash@4.17.15: 5 vulnerabilità note</div>
+        <div class="term-line d10 pl-4 text-muted">corretta in 4.17.21</div>
+        <div class="term-line d11 mt-3 text-muted">Riepilogo: 3 critiche · 2 alte · 1 media · 2 basse</div>
+        <div class="term-line d12 mt-1 font-bold text-mint">✓ Prompt di correzione pronti: fix-prompts.md</div>
+        <div class="term-line d13 caret"><span class="text-mint">$</span></div>
+      </div>
+    </figure>
+  </section>
+
+  <!-- Privacy -->
+  <section class="border-y border-line bg-panel">
+    <div class="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-12 md:flex-row md:items-center">
+      <div class="text-5xl" aria-hidden="true">🔒</div>
+      <div>
+        <h2 class="text-2xl font-bold">Il tuo codice non lascia mai il tuo computer.</h2>
+        <p class="mt-2 max-w-3xl text-muted">
+          Niente server, niente account, niente telemetria. VibeWarden gira sul tuo computer o nel runner del tuo repository GitHub. L'unica chiamata di rete va a OSV.dev, con solo nomi e versioni dei pacchetti, e si disattiva con <code class="font-mono text-text">--offline</code>. I segreti trovati compaiono sempre mascherati: il valore completo non viene mai stampato né salvato.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Come funziona -->
+  <section id="come-funziona" class="mx-auto max-w-6xl px-5 py-20">
+    <h2 class="text-3xl font-bold">Come funziona</h2>
+    <div class="mt-10 grid gap-6 md:grid-cols-3">
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <div class="text-sm font-bold text-mint">1 · Scansiona</div>
+        <p class="mt-3 text-muted">Un comando nella cartella del progetto. Controlla codice, configurazioni, migrazioni del database, dipendenze e gli ultimi 20 commit, in pochi secondi.</p>
+      </div>
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <div class="text-sm font-bold text-mint">2 · Capisci</div>
+        <p class="mt-3 text-muted">Ogni problema ha una gravità, la posizione esatta e due o tre frasi su cosa può farci un malintenzionato. Niente gergo, e un punteggio da 0 a 100.</p>
+      </div>
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <div class="text-sm font-bold text-mint">3 · Correggi con l'AI</div>
+        <p class="mt-3 text-muted">Per ogni problema c'è un prompt pronto in <code class="font-mono text-text">fix-prompts.md</code>. Lo incolli in Claude Code o Cursor, che lo risolve con i tuoi token.</p>
+      </div>
+    </div>
+
+    <div class="mt-10 overflow-hidden rounded-2xl border border-line bg-panel">
+      <div class="border-b border-line px-5 py-3 text-xs text-muted">fix-prompts.md · esempio</div>
+      <pre class="overflow-x-auto p-5 font-mono text-[13px] leading-6 text-muted"><span class="text-text">Problema: Tabella Supabase senza Row Level Security (SUP001, gravità critica)</span>
+Dove: supabase/migrations/init.sql:5
+
+Fai così:
+1. Crea una NUOVA migrazione con `alter table public.bookings enable row level security;`.
+2. Proponi policy minime: lettura e scrittura solo per il proprietario, con `auth.uid() = user_id`.
+3. Mostrami la migrazione prima di applicarla e spiegami come provarla.
+
+<span class="text-text">Regole per te:</span>
+- Non stampare né ricopiare il valore di nessun segreto.
+- Chiedimi conferma prima di eliminare file o installare pacchetti.</pre>
+    </div>
+  </section>
+
+  <!-- Cosa trova -->
+  <section id="cosa-trova" class="border-t border-line bg-panel">
+    <div class="mx-auto max-w-6xl px-5 py-20">
+      <h2 class="text-3xl font-bold">Cosa trova</h2>
+      <p class="mt-3 max-w-2xl text-muted">47 controlli scelti tra gli errori più frequenti delle app costruite in fretta, con pochi falsi allarmi: la anon key di Supabase e i segnaposto come <code class="font-mono text-text">your-key-here</code> non vengono segnalati.</p>
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">🔑 Segreti nel codice</h3><p class="mt-2 text-sm text-muted">Chiavi Anthropic, OpenAI, Stripe, Supabase service_role, AWS, GitHub, chiavi private. Anche nella cronologia git.</p></div>
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">🌐 Segreti nel browser</h3><p class="mt-2 text-sm text-muted">Chiavi nelle variabili <code class="font-mono">NEXT_PUBLIC_</code>, <code class="font-mono">VITE_</code>, <code class="font-mono">EXPO_PUBLIC_</code> che finiscono nel JavaScript dei visitatori.</p></div>
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">🗄️ Supabase</h3><p class="mt-2 text-sm text-muted">Tabelle senza Row Level Security, policy <code class="font-mono">using (true)</code>, chiave service_role nel codice del browser.</p></div>
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">🔥 Firebase</h3><p class="mt-2 text-sm text-muted">Regole Firestore, Storage e Realtime Database aperte a chiunque, anche senza login.</p></div>
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">📦 Dipendenze vulnerabili</h3><p class="mt-2 text-sm text-muted">Pacchetti npm, pnpm, yarn e pip con vulnerabilità note, con la versione che le corregge.</p></div>
+        <div class="rounded-xl border border-line bg-panel-2 p-5"><h3 class="font-semibold">🚪 API e configurazioni</h3><p class="mt-2 text-sm text-muted">Route senza controllo di login, CORS aperto con i cookie, file <code class="font-mono">.env</code> nel repository, dump del database.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Integrazioni -->
+  <section class="mx-auto max-w-6xl px-5 py-20">
+    <h2 class="text-3xl font-bold">Dove ti serve</h2>
+    <div class="mt-10 grid gap-6 lg:grid-cols-3">
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <h3 class="font-semibold">Plugin per Claude Code</h3>
+        <p class="mt-2 text-sm text-muted"><code class="font-mono text-text">/vibewarden:scan</code> riassume i problemi, <code class="font-mono text-text">/vibewarden:fix</code> li corregge uno alla volta chiedendoti conferma.</p>
+        <pre class="mt-4 overflow-x-auto rounded-lg bg-ink p-3 font-mono text-xs text-muted">/plugin marketplace add &lt;utente-github&gt;/vibewarden
+/plugin install vibewarden@vibewarden</pre>
+      </div>
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <h3 class="font-semibold">Prima di ogni commit</h3>
+        <p class="mt-2 text-sm text-muted">Blocca i commit che contengono segreti o file <code class="font-mono text-text">.env</code>. Istantaneo, senza rete, e non tocca gli hook che hai già.</p>
+        <pre class="mt-4 overflow-x-auto rounded-lg bg-ink p-3 font-mono text-xs text-muted">npx vibewarden install-hook</pre>
+      </div>
+      <div class="rounded-2xl border border-line bg-panel p-6">
+        <h3 class="font-semibold">GitHub Action</h3>
+        <p class="mt-2 text-sm text-muted">A ogni push e pull request. Con Pro carica i risultati in Code Scanning e commenta la PR.</p>
+        <pre class="mt-4 overflow-x-auto rounded-lg bg-ink p-3 font-mono text-xs text-muted">- uses: &lt;utente-github&gt;/vibewarden@v0.1.0</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Prezzi -->
+  <section id="prezzi" class="border-t border-line bg-panel">
+    <div class="mx-auto max-w-6xl px-5 py-20">
+      <h2 class="text-3xl font-bold">Prezzi</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-2">
+        <div class="rounded-2xl border border-line bg-panel-2 p-8">
+          <h3 class="text-xl font-bold">Free</h3>
+          <p class="mt-2"><span class="text-4xl font-extrabold">0 €</span> <span class="text-muted">per sempre · open source MIT</span></p>
+          <ul class="mt-6 space-y-3 text-sm">
+            <li>✓ Tutti i controlli sul codice: segreti, .env, Supabase, Firebase, dipendenze, API, CORS</li>
+            <li>✓ Report nel terminale e JSON</li>
+            <li>✓ Prompt di correzione per ogni problema</li>
+            <li>✓ Plugin per Claude Code e hook pre-commit</li>
+            <li>✓ GitHub Action</li>
+          </ul>
+          <a href="#install-cmd" class="mt-8 inline-block rounded-lg border border-line px-4 py-2 font-semibold hover:border-mint">Inizia ora</a>
+        </div>
+        <div class="rounded-2xl border-2 border-mint bg-panel-2 p-8">
+          <h3 class="text-xl font-bold">Pro</h3>
+          <p class="mt-2"><span class="text-4xl font-extrabold">49 €</span> <span class="text-muted">all'anno · fino a 3 computer</span></p>
+          <ul class="mt-6 space-y-3 text-sm">
+            <li>✓ Tutto quello che c'è in Free</li>
+            <li>✓ 7 controlli avanzati Supabase e Firebase (viste che aggirano la RLS, bucket pubblici, regole in modalità test…)</li>
+            <li>✓ Report HTML da condividere</li>
+            <li>✓ GitHub Code Scanning (SARIF) e commento sulle pull request</li>
+            <li>✓ Controllo passivo del tuo sito pubblicato</li>
+          </ul>
+          <a href="#prezzi" data-checkout class="mt-8 inline-block rounded-lg bg-mint px-4 py-2 font-semibold text-ink hover:brightness-110">Acquista Pro</a>
+          <p class="mt-3 text-xs text-muted">Pagamento sicuro con Lemon Squeezy. Ricevi la chiave via email e la attivi con <code class="font-mono">npx vibewarden activate</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="mx-auto max-w-3xl px-5 py-20">
+    <h2 class="text-3xl font-bold">Domande frequenti</h2>
+    <div class="mt-8 divide-y divide-line border-y border-line">
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">Il mio codice viene inviato da qualche parte?</summary><p class="mt-3 text-muted">No. La scansione avviene sul tuo computer o nel runner del tuo repository. A OSV.dev arrivano solo nomi e versioni dei pacchetti, e puoi disattivarlo con <code class="font-mono">--offline</code>. Non esiste un server di VibeWarden.</p></details>
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">Devo saper programmare?</summary><p class="mt-3 text-muted">No. Ogni problema è spiegato in parole semplici e i prompt di correzione sono pensati per essere incollati così come sono in Claude Code o Cursor, che faranno le modifiche al posto tuo chiedendoti conferma.</p></details>
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">Ho tolto la chiave dal codice: sono al sicuro?</summary><p class="mt-3 text-muted">Non ancora. Una chiave finita in un commit o in una build pubblicata va considerata compromessa: rigenerala dal pannello del servizio. VibeWarden te lo ricorda in ogni prompt.</p></details>
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">E se è un falso allarme?</summary><p class="mt-3 text-muted">Aggiungi un commento <code class="font-mono">vibewarden-ignore</code> sulla riga. Il numero di problemi esclusi resta sempre visibile nel riepilogo.</p></details>
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">Come funziona il controllo del sito?</summary><p class="mt-3 text-muted">Solo sui siti tuoi: devi pubblicare un file di verifica generato sul tuo computer. Poi VibeWarden fa al massimo 50 richieste normali, una al secondo, senza tentativi di attacco. <a class="text-mint underline" href="/bot.html">Dettagli sul nostro bot</a>.</p></details>
+      <details class="group py-5"><summary class="cursor-pointer list-none font-semibold">Sostituisce un penetration test?</summary><p class="mt-3 text-muted">No. Trova gli errori più comuni delle app fatte in fretta. Un buon punteggio è un buon segno, non una certificazione.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-line">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted">
+    <p>© <span data-year>2026</span> VibeWarden · Codice open source con licenza MIT</p>
+    <div class="flex gap-5">
+      <a class="hover:text-text" href="/privacy.html">Privacy</a>
+      <a class="hover:text-text" href="/bot.html">Il nostro bot</a>
+      <a class="hover:text-text" href="https://github.com/<utente-github>/vibewarden">GitHub</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
