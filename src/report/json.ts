@@ -12,6 +12,7 @@ export function buildJsonReport(result: ScanResult, version: string) {
   return {
     schemaVersion: 1,
     tool: { name: 'vibewarden', version },
+    target: result.target ?? 'repo',
     generatedAt: new Date().toISOString(),
     project: result.projectName,
     score: result.score,

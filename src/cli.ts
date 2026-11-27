@@ -18,6 +18,8 @@ import {
 } from './pro/license.ts';
 import { postPrComment, renderPrComment } from './pro/pr-comment.ts';
 import { buildSarif, writeSarif } from './pro/sarif.ts';
+import { runUrlScan, SiteVerificationError } from './pro/scan-url/index.ts';
+import { initSite, loadSiteKey, WELL_KNOWN_PATH } from './pro/scan-url/site-key.ts';
 import { renderFixPrompts, writeFixPrompts } from './report/fix-prompts.ts';
 import { buildJsonReport, writeJsonReport } from './report/json.ts';
 import { renderTerminal } from './report/terminal.ts';
@@ -58,6 +60,15 @@ Funzioni Pro (richiedono una licenza):
   --pr-comment          Dentro GitHub Actions: commento riassuntivo sulla pull request.
   Le regole avanzate Supabase/Firebase si attivano da sole con la licenza.
 
+Controllo passivo del tuo sito (Pro):
+  npx vibewarden init [cartella]     Crea la chiave del sito e il file di verifica da pubblicare
+                                     in https://<tuo-sito>${WELL_KNOWN_PATH}
+  npx vibewarden scan-url <url>      Solo richieste GET, al massimo 50 e una al secondo, e solo
+                                     se il sito espone il file di verifica di questo computer.
+    --key-dir <cartella>             Cartella in cui hai eseguito init (default: quella corrente).
+    --html                           Anche il report HTML.
+    --fail-on, --json, --no-report, --no-color   Come per scan.
+
 Licenza:
   npx vibewarden activate <chiave>   Attiva Pro su questo computer.
   npx vibewarden license             Mostra lo stato della licenza.
@@ -89,8 +100,6 @@ const FAIL_ON: Record<string, Severity | 'none'> = {
   none: 'none',
 };
 
-const NOT_YET_AVAILABLE = new Set(['scan-url', 'init']);
-
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
   if (!command || command === 'help' || command === '--help' || command === '-h') {
@@ -104,11 +113,111 @@ async function main(argv: string[]): Promise<number> {
   if (command === 'scan') return scanCommand(rest);
   if (command === 'install-hook' || command === 'uninstall-hook') return hookCommand(command, rest);
   if (command === 'activate' || command === 'deactivate' || command === 'license') return licenseCommand(command, rest);
-  if (NOT_YET_AVAILABLE.has(command)) {
-    process.stderr.write(`Il comando "${command}" non è ancora disponibile in questa versione.\n`);
+  if (command === 'init') return initCommand(rest);
+  if (command === 'scan-url') return scanUrlCommand(rest);
+  throw new UsageError(`Comando sconosciuto: ${command}`);
+}
+
+async function initCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    strict: true,
+    options: { force: { type: 'boolean', default: false } },
+  });
+  const dir = path.resolve(positionals[0] ?? '.');
+  if (!isDirectory(dir)) throw new UsageError(`La cartella "${dir}" non esiste.`);
+  const r = initSite(dir, values.force);
+  const lines = [
+    r.created
+      ? `Chiave del sito creata in ${displayPath(r.keyFile)}.`
+      : `Chiave del sito già presente in ${displayPath(r.keyFile)} (usa --force per crearne una nuova).`,
+    'La chiave resta sul tuo computer: non pubblicarla e non committarla.',
+    '',
+    `Pubblica questo testo all'indirizzo https://<tuo-sito>${WELL_KNOWN_PATH}:`,
+    '',
+    `  ${r.line}`,
+    '',
+  ];
+  for (const f of r.publishedFiles) lines.push(`File già creato per te: ${f} (fai il deploy del sito).`);
+  if (r.gitignoreUpdated) lines.push('Aggiunto .vibewarden/ a .gitignore.');
+  lines.push('Poi esegui: npx vibewarden scan-url https://<tuo-sito>');
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return 0;
+}
+
+async function scanUrlCommand(args: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    strict: true,
+    options: {
+      'key-dir': { type: 'string' },
+      'fail-on': { type: 'string', default: 'alta' },
+      json: { type: 'boolean', default: false },
+      html: { type: 'boolean', default: false },
+      'no-report': { type: 'boolean', default: false },
+      'no-color': { type: 'boolean', default: false },
+    },
+  });
+  const url = positionals[0];
+  if (!url || positionals.length > 1) throw new UsageError('Uso: vibewarden scan-url <url>');
+  const failOn = FAIL_ON[values['fail-on'].toLowerCase()];
+  if (!failOn) throw new UsageError(`Valore non valido per --fail-on: ${values['fail-on']}`);
+
+  const license = await getLicenseState({ offline: false });
+  if (!license.pro) {
+    process.stderr.write(`scan-url è una funzione Pro (${license.reason}).\nAcquista una licenza: ${LEMON_SQUEEZY.buyUrl}\n`);
     return 2;
   }
-  throw new UsageError(`Comando sconosciuto: ${command}`);
+  const keyDir = path.resolve(values['key-dir'] ?? '.');
+  const siteKey = loadSiteKey(keyDir);
+  if (!siteKey) {
+    throw new UsageError(
+      `Nessuna chiave del sito in ${path.join(keyDir, '.vibewarden')}: esegui prima "vibewarden init" nella cartella del progetto e pubblica il file indicato.`,
+    );
+  }
+
+  let result;
+  try {
+    result = await runUrlScan({
+      url,
+      siteKey,
+      userAgent: `VibeWardenBot/${VERSION} (+${HOMEPAGE}/bot)`,
+      onProgress: (message) => process.stderr.write(`${message}\n`),
+    });
+  } catch (err) {
+    if (err instanceof SiteVerificationError) throw new UsageError(err.message);
+    throw err;
+  }
+
+  const cwd = process.cwd();
+  const report = buildJsonReport(result, VERSION);
+  const extraOutputs: string[] = [];
+  if (!values['no-report']) {
+    writeJsonReport(path.join(cwd, 'vibewarden-url-report.json'), report);
+    writeFixPrompts(path.join(cwd, 'fix-prompts-url.md'), renderFixPrompts(result, VERSION));
+    extraOutputs.push('Report JSON: vibewarden-url-report.json');
+    if (values.html) {
+      writeHtmlReport(path.join(cwd, 'vibewarden-url-report.html'), renderHtmlReport(result, VERSION));
+      extraOutputs.push('Report HTML: vibewarden-url-report.html');
+    }
+  }
+  const color = !values['no-color'] && process.stdout.isTTY && !('NO_COLOR' in process.env);
+  if (values.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stdout.write(
+      renderTerminal(result, {
+        color,
+        version: VERSION,
+        promptsPath: values['no-report'] ? undefined : 'fix-prompts-url.md',
+        extraOutputs,
+      }),
+    );
+  }
+  if (failOn === 'none') return 0;
+  return exceeds(result.findings, failOn) ? 1 : 0;
 }
 
 async function scanCommand(args: string[]): Promise<number> {

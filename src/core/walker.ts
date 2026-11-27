@@ -33,6 +33,9 @@ const GENERATED_FILES = new Set([
   'vibewarden-report.html',
   'vibewarden.sarif',
   'fix-prompts.md',
+  'vibewarden-url-report.json',
+  'vibewarden-url-report.html',
+  'fix-prompts-url.md',
 ]);
 
 export interface WalkEntry {

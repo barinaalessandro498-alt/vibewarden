@@ -34,6 +34,8 @@ export interface ScanResult {
   filesSkipped: number;
   gitHistoryScanned: boolean;
   durationMs: number;
+  /** "url" per scan-url: filesScanned conta allora le richieste HTTP fatte. */
+  target?: 'repo' | 'url';
 }
 
 export async function runScan(options: ScanOptions): Promise<ScanResult> {

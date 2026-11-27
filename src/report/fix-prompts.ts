@@ -21,6 +21,13 @@ const SHARED_TEMPLATE: Record<string, string> = {
   COR002: 'cors-credentials',
   API001: 'api-no-auth',
   API002: 'api-no-auth',
+  WEB010: 'web-headers',
+  WEB011: 'web-headers',
+  WEB012: 'web-headers',
+  WEB013: 'web-headers',
+  WEB014: 'web-headers',
+  WEB030: 'web-tls',
+  WEB031: 'web-tls',
 };
 
 const PROVIDERS: Record<string, { envVar: string; rotate: string }> = {

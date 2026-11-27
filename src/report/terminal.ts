@@ -49,9 +49,11 @@ export function renderTerminal(result: ScanResult, opts: TerminalOptions): strin
   }
 
   out.push('');
+  const subject = result.target === 'url' ? 'sito' : 'progetto';
+  const unit = result.target === 'url' ? 'richieste al sito' : 'file analizzati';
   out.push(
-    `${c('bold', `VibeWarden ${opts.version}`)} · progetto ${c('bold', `"${result.projectName}"`)} · ` +
-      `${result.filesScanned} file analizzati in ${seconds} s`,
+    `${c('bold', `VibeWarden ${opts.version}`)} · ${subject} ${c('bold', `"${result.projectName}"`)} · ` +
+      `${result.filesScanned} ${unit} in ${seconds} s`,
   );
   out.push('');
   out.push(`Punteggio: ${scoreText(result.score, c)}`);
