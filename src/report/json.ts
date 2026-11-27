@@ -20,6 +20,7 @@ export function buildJsonReport(result: ScanResult, version: string) {
     stats: {
       filesScanned: result.filesScanned,
       filesSkipped: result.filesSkipped,
+      ignored: result.ignored ?? 0,
       gitHistoryScanned: result.gitHistoryScanned,
       durationMs: result.durationMs,
     },

@@ -89,6 +89,13 @@ export async function getGitInfo(root: string, candidates: string[]): Promise<Gi
   return { tracked, ignored };
 }
 
+/** Quali tra le cartelle indicate sono escluse da .gitignore (per intero). */
+export async function ignoredDirectories(root: string, dirs: string[]): Promise<Set<string>> {
+  if (dirs.length === 0) return new Set();
+  const res = await runGit(root, ['check-ignore', '-z', '--stdin'], `${dirs.map((d) => `${d}/`).join('\0')}\0`);
+  return new Set(splitNul(res?.stdout ?? '').map((d) => d.replace(/\/$/, '')));
+}
+
 function splitNul(text: string): string[] {
   return text.split('\0').filter((p) => p.length > 0);
 }

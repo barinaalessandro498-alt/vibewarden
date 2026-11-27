@@ -1,12 +1,15 @@
 import { makeFinding } from '../../core/finding.ts';
 import { LIMITS } from '../../core/limits.ts';
 import { fingerprint, maskSecret } from '../../core/mask.ts';
+import { DOC_FILE, TEST_FILE } from '../../core/paths.ts';
 import type { Finding, ScanFile, SecretInfo, Severity } from '../../core/types.ts';
 import { evidenceFor, findSecretsInLine, unquote, type SecretHit } from './detect.ts';
 import { looksLikePlaceholder } from './patterns.ts';
 
 /** Prefissi delle variabili che i bundler copiano nel codice del browser. */
 const CLIENT_VAR = /\b(?:NEXT_PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]{1,100}/g;
+/** Il testo prima del segreto termina con "NEXT_PUBLIC_X=" o "VITE_X: '": il segreto è il VALORE della variabile pubblica. */
+const ASSIGNED_TO_CLIENT_VAR = /\b(?:NEXT_PUBLIC|NUXT_PUBLIC|EXPO_PUBLIC|VITE|REACT_APP|PUBLIC)_[A-Z0-9_]{1,100}['"]?\s{0,5}[:=]\s{0,5}['"`]?$/;
 const SENSITIVE_NAME =
   /SECRET|SERVICE_ROLE|PRIVATE|PASSWORD|PASSWD|OPENAI|ANTHROPIC|DATABASE_URL|DB_PASS|AWS_SECRET|GITHUB_TOKEN|STRIPE_SK/;
 const AWS_SECRET_NAME = /secret[_-]?access[_-]?key|aws[_-]?secret/i;
@@ -17,26 +20,29 @@ export { checkHistory } from './history.ts';
 export function checkSecrets(file: ScanFile, lines: string[]): Finding[] {
   const findings: Finding[] = [];
   const reportedClientVars = new Set<string>();
+  // Il controllo sul solo NOME della variabile riguarda codice che arriva al browser: non documentazione né test.
+  const checkNames = !DOC_FILE.test(file.path) && !TEST_FILE.test(file.path);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';
     if (line.length > LIMITS.maxLineLength) continue;
     const lineNo = i + 1;
-    const hits = findSecretsInLine(line, lines[i + 1] ?? '');
+    const allHits = findSecretsInLine(line, lines[i + 1] ?? '');
     const clientVars = [...line.matchAll(CLIENT_VAR)].map((m) => m[0]);
+    // Solo se il segreto è assegnato alla variabile pubblica: in "createClient(NEXT_PUBLIC_URL, '<chiave>')"
+    // la variabile pubblica è l'URL, e la chiave è un normale segreto nel codice.
+    const publicHits = allHits.filter((h) => ASSIGNED_TO_CLIENT_VAR.test(line.slice(0, h.column - 1)));
+    const hits = allHits.filter((h) => !publicHits.includes(h));
 
-    if (hits.length > 0 && clientVars.length > 0) {
-      for (const hit of hits) {
-        findings.push(
-          makeFinding('SEC010', {
-            file: file.path,
-            line: lineNo,
-            evidence: evidenceFor(line, file.isEnvFile),
-            secret: toSecretInfo(hit),
-          }),
-        );
-      }
-      continue;
+    for (const hit of publicHits) {
+      findings.push(
+        makeFinding('SEC010', {
+          file: file.path,
+          line: lineNo,
+          evidence: evidenceFor(line, file.isEnvFile),
+          secret: toSecretInfo(hit),
+        }),
+      );
     }
 
     // Un .env ignorato da git è il posto giusto per i segreti: lì contano solo le variabili pubbliche.
@@ -53,7 +59,7 @@ export function checkSecrets(file: ScanFile, lines: string[]): Finding[] {
         );
       }
     }
-    if (hits.length > 0) continue;
+    if (allHits.length > 0 || !checkNames) continue;
     if (file.isEnvFile && line.trimStart().startsWith('#')) continue;
 
     const sensitive = clientVars.find((v) => SENSITIVE_NAME.test(v) && !reportedClientVars.has(v));

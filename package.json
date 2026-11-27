@@ -20,7 +20,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "node src/cli.ts",
-    "prepublishOnly": "npm run build"
+    "test": "vitest run",
+    "demo": "node scripts/demo.mjs",
+    "docs:rules": "node scripts/rules-doc.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "keywords": [
     "security",
@@ -33,6 +36,7 @@
   ],
   "devDependencies": {
     "@types/node": "26.6.11",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
   }
 }

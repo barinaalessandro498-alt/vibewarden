@@ -70,6 +70,7 @@ export function renderTerminal(result: ScanResult, opts: TerminalOptions): strin
     .map((s) => `${counts[s]} ${PLURAL[s][counts[s] === 1 ? 0 : 1]}`)
     .join(' · ');
   out.push(`Riepilogo: ${summary}`);
+  if (result.ignored) out.push(c('yellow', `${result.ignored} problemi esclusi con commenti vibewarden-ignore.`));
 
   for (const w of result.warnings) out.push(c('yellow', `Avviso: ${w.message}`));
   if (opts.reportPath) out.push(c('dim', `Report JSON: ${opts.reportPath}`));

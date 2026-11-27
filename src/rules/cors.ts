@@ -1,5 +1,6 @@
 import { makeFinding } from '../core/finding.ts';
 import { LIMITS } from '../core/limits.ts';
+import { TEST_FILE } from '../core/paths.ts';
 import type { Finding, ScanFile } from '../core/types.ts';
 import { evidenceFor } from './secrets/detect.ts';
 
@@ -19,7 +20,7 @@ const COMMENT = /^\s*(?:\/\/|\/?\*|#)/;
 const WINDOW = 15;
 
 export function checkCors(file: ScanFile, lines: string[]): Finding[] {
-  if (!CODE_FILE.test(file.path) && !CONFIG_FILE.test(file.path)) return [];
+  if ((!CODE_FILE.test(file.path) && !CONFIG_FILE.test(file.path)) || TEST_FILE.test(file.path)) return [];
   const findings: Finding[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? '';

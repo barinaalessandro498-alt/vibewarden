@@ -2,6 +2,9 @@ node_modules/
 dist/
 coverage/
 
+# demo generata da scripts/demo.mjs (segreti finti creati a runtime)
+demo/vulnerable-app/
+
 # segreti locali: mai nel repo
 .env
 .env.*

@@ -1,6 +1,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
-import { getGitInfo } from './core/git.ts';
+import { getGitInfo, ignoredDirectories } from './core/git.ts';
 import { LIMITS } from './core/limits.ts';
 import { computeScore } from './core/score.ts';
 import { SEVERITY_RANK, type Finding, type ProjectContext, type ScanFile, type ScanWarning } from './core/types.ts';
@@ -32,6 +32,8 @@ export interface ScanResult {
   warnings: ScanWarning[];
   filesScanned: number;
   filesSkipped: number;
+  /** Finding esclusi con un commento vibewarden-ignore: sempre mostrati, per trasparenza. */
+  ignored?: number;
   gitHistoryScanned: boolean;
   durationMs: number;
   /** "url" per scan-url: filesScanned conta allora le richieste HTTP fatte. */
@@ -68,6 +70,15 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
     // Rispettiamo .gitignore (build, cache, file locali), tranne per i .env: lì cerchiamo variabili pubbliche.
     if (ignored && !isEnvFile) continue;
     files.push({ ...entry, isEnvFile, tracked, exposed: !ignored });
+  }
+  // Un .env dentro una cartella ignorata per intero (es. una copia di un altro progetto) non fa parte di questo.
+  if (git) {
+    const dirs = [...new Set(files.filter((f) => f.isEnvFile && !f.exposed).map((f) => path.posix.dirname(f.path)))].filter((d) => d !== '.');
+    const ignoredDirs = await ignoredDirectories(root, dirs);
+    if (ignoredDirs.size > 0) {
+      const inIgnoredDir = (p: string) => [...ignoredDirs].some((d) => p.startsWith(`${d}/`));
+      files.splice(0, files.length, ...files.filter((f) => !(f.isEnvFile && !f.exposed && inIgnoredDir(f.path))));
+    }
   }
 
   const ctx = buildContext(files);
@@ -113,17 +124,53 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
     gitHistoryScanned = warnings.length === before;
   }
 
-  const unique = sortFindings(findings);
+  const { kept, ignored } = applyIgnoreComments(sortFindings(findings), files);
   return {
     projectName: path.basename(root),
-    score: computeScore(unique),
-    findings: unique,
+    score: computeScore(kept),
+    findings: kept,
     warnings,
     filesScanned: analyzed,
     filesSkipped: skipped,
+    ignored,
     gitHistoryScanned,
     durationMs: Date.now() - started,
   };
+}
+
+// "vibewarden-ignore" esclude tutto; "vibewarden-ignore SEC001, COR003" solo quelle regole.
+const IGNORE_COMMENT = /vibewarden-ignore(?:\s+([A-Z]{3}\d{3}(?:\s*,\s*[A-Z]{3}\d{3}){0,20}))?/;
+const COMMENT_ONLY = /^\s*(?:\/\/|#|--|\/\*|\*|<!--)/;
+
+/**
+ * Un commento vibewarden-ignore sulla stessa riga o su quella precedente esclude il finding.
+ * Vale solo per i file attuali: un segreto nella cronologia git (SEC020) non si può "ignorare".
+ */
+function applyIgnoreComments(findings: Finding[], files: ScanFile[]): { kept: Finding[]; ignored: number } {
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const cache = new Map<string, string[]>();
+  const linesOf = (p: string) => {
+    let cached = cache.get(p);
+    if (!cached) {
+      const file = byPath.get(p);
+      cached = file ? (readText(file.absPath, file.size, LIMITS.maxLockfileBytes) ?? '').split(/\r?\n/) : [];
+      cache.set(p, cached);
+    }
+    return cached;
+  };
+  const isIgnored = (f: Finding): boolean => {
+    if (!f.line || f.commit) return false;
+    const lines = linesOf(f.file);
+    const previous = lines[f.line - 2] ?? '';
+    // La riga sopra conta solo se è un commento a sé: un commento in fondo alla riga N non copre la N+1.
+    const candidates = [lines[f.line - 1] ?? '', COMMENT_ONLY.test(previous) ? previous : ''];
+    return candidates.some((line) => {
+      const m = IGNORE_COMMENT.exec(line);
+      return m !== null && (!m[1] || m[1].split(/\s*,\s*/).includes(f.ruleId));
+    });
+  };
+  const kept = findings.filter((f) => !isIgnored(f));
+  return { kept, ignored: findings.length - kept.length };
 }
 
 const MIDDLEWARE_FILES = ['middleware', 'proxy'].flatMap((name) =>
@@ -153,7 +200,8 @@ export function sortFindings(findings: Finding[]): Finding[] {
 function dedupe(findings: Finding[]): Finding[] {
   const seen = new Set<string>();
   return findings.filter((f) => {
-    const key = [f.ruleId, f.file, f.line, f.commit, f.secret?.fingerprint].join('|');
+    // L'estratto distingue problemi diversi sulla stessa riga (es. due pacchetti in un lockfile minificato).
+    const key = [f.ruleId, f.file, f.line, f.commit, f.secret?.fingerprint, f.evidence].join('|');
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -41,7 +41,7 @@ const RULES: RuleMeta[] = [
     title: 'Credenziali AWS nel codice',
     severity: 'critical',
     category: 'secrets',
-    risk: 'Con le credenziali AWS un malintenzionato può entrare nei tuoi servizi cloud, rubare file o accendere server per minare criptovalute a tue spese.',
+    risk: 'Con le credenziali AWS un malintenzionato può entrare nei tuoi servizi cloud e rubare file. Spesso le usa anche per accendere server che minano criptovalute, e il conto arriva a te.',
   },
   {
     id: 'SEC007',
@@ -306,7 +306,7 @@ const RULES: RuleMeta[] = [
     severity: 'medium',
     category: 'web',
     pro: true,
-    risk: 'Senza HSTS un utente su un Wi-Fi pubblico può essere dirottato sulla versione non cifrata del sito, dove un malintenzionato legge o modifica ciò che invia.',
+    risk: 'Senza HSTS il browser accetta di aprire il sito anche senza cifratura. Su un Wi-Fi pubblico un malintenzionato può dirottare l\'utente sulla versione non protetta e leggere o modificare ciò che invia.',
   },
   {
     id: 'WEB012',
@@ -314,7 +314,7 @@ const RULES: RuleMeta[] = [
     severity: 'low',
     category: 'web',
     pro: true,
-    risk: 'Senza X-Frame-Options o frame-ancestors un sito malevolo può mostrare il tuo dentro un riquadro invisibile e far cliccare gli utenti su pulsanti a loro insaputa (clickjacking).',
+    risk: 'Senza X-Frame-Options o frame-ancestors un altro sito può mostrare il tuo dentro un riquadro invisibile. Così può far cliccare gli utenti su pulsanti a loro insaputa (clickjacking).',
   },
   {
     id: 'WEB013',
@@ -322,7 +322,7 @@ const RULES: RuleMeta[] = [
     severity: 'low',
     category: 'web',
     pro: true,
-    risk: 'Senza questa intestazione il browser può interpretare come script un file caricato dagli utenti, aprendo la strada ad attacchi che eseguono codice nella pagina.',
+    risk: 'Senza questa intestazione il browser prova a indovinare il tipo dei file. Un file caricato dagli utenti può così essere eseguito come script nella tua pagina.',
   },
   {
     id: 'WEB014',
@@ -330,7 +330,7 @@ const RULES: RuleMeta[] = [
     severity: 'low',
     category: 'web',
     pro: true,
-    risk: 'Senza Referrer-Policy l\'indirizzo completo delle tue pagine, a volte con token o dati personali nei parametri, può essere inviato ai siti esterni collegati.',
+    risk: 'Senza Referrer-Policy l\'indirizzo completo delle tue pagine viene inviato ai siti esterni collegati. Se contiene token o dati personali nei parametri, finiscono a terzi.',
   },
   {
     id: 'WEB020',
@@ -346,7 +346,7 @@ const RULES: RuleMeta[] = [
     severity: 'critical',
     category: 'web',
     pro: true,
-    risk: 'Il browser mostra un avviso di sicurezza e la connessione non è garantita: gli utenti potrebbero parlare con un impostore senza accorgersene, e molti abbandonano il sito.',
+    risk: 'Il browser mostra un avviso di sicurezza e la connessione non è garantita. Gli utenti potrebbero parlare con un impostore senza accorgersene, e molti abbandonano il sito.',
   },
   {
     id: 'WEB031',

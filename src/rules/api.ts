@@ -1,11 +1,11 @@
 import { makeFinding } from '../core/finding.ts';
 import { LIMITS } from '../core/limits.ts';
+import { TEST_FILE } from '../core/paths.ts';
 import type { Finding, ProjectContext, ScanFile } from '../core/types.ts';
 import { evidenceFor } from './secrets/detect.ts';
 
 // Euristica statica: ogni finding è marcato "da verificare" (needsReview nel catalogo).
 const CODE_FILE = /\.[cm]?[jt]sx?$/;
-const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|spec|e2e)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const NEXT_ROUTE = /(?:^|\/)app\/(?:(.*)\/)?route\.[cm]?[jt]sx?$/;
 const PAGES_API = /(?:^|\/)pages\/(api\/.+)\.[cm]?[jt]sx?$/;
 const NEXT_METHOD = /^\s*export\s+(?:async\s+)?(?:function\s+|const\s+)(GET|POST|PUT|PATCH|DELETE)\b/;
@@ -61,8 +61,15 @@ function expressRoutes(file: ScanFile, lines: string[], content: string): Findin
     if (!m?.[1] || !m[3]) continue;
     const route = m[3];
     if (PUBLIC_ROUTE.test(route)) continue;
-    // Middleware tra percorso e handler, oppure controlli nelle prime righe dell'handler.
-    const handler = [m[4] ?? '', ...lines.slice(i + 1, i + 1 + HANDLER_WINDOW)].join('\n');
+    // Middleware tra percorso e handler, oppure controlli nelle prime righe dell'handler:
+    // la finestra si ferma alla route successiva, il cui controllo auth non protegge questa.
+    const body: string[] = [];
+    for (let j = i + 1; j < Math.min(lines.length, i + 1 + HANDLER_WINDOW); j++) {
+      const next = lines[j] ?? '';
+      if (EXPRESS_ROUTE.test(next)) break;
+      body.push(next);
+    }
+    const handler = [m[4] ?? '', ...body].join('\n');
     if (AUTH.test(handler) || /\breq\.user\b/.test(handler)) continue;
     findings.push(routeFinding(file, i, line, m[1].toUpperCase(), route));
   }
