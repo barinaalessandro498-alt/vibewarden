@@ -1,0 +1,87 @@
+name: VibeWarden
+description: Trova segreti, configurazioni Supabase/Firebase insicure e dipendenze vulnerabili a ogni push e pull request.
+author: VibeWarden
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Cartella da analizzare, relativa alla radice del repository.
+    default: '.'
+  fail-on:
+    description: Gravità minima che fa fallire il job (critica, alta, media, bassa, nessuna).
+    default: alta
+  license:
+    description: Chiave di licenza Pro. Passala SEMPRE da un secret, es. secrets.VIBEWARDEN_LICENSE.
+    default: ''
+  github-token:
+    description: Token usato per pubblicare il commento sulla pull request.
+    default: ${{ github.token }}
+  upload-sarif:
+    description: Carica i risultati in GitHub Code Scanning (Pro). Gratis sui repository pubblici.
+    default: 'true'
+  pr-comment:
+    description: Pubblica un commento riassuntivo sulle pull request (Pro).
+    default: 'true'
+  version:
+    description: Versione del pacchetto npm vibewarden da eseguire.
+    default: '0.1.0'
+
+outputs:
+  exit-code:
+    description: Codice di uscita della scansione (0 ok, 1 problemi sopra la soglia, 2 errore).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+
+    # Gli input arrivano come variabili d'ambiente e non vengono mai interpolati nello script:
+    # niente script injection da valori scritti nel workflow.
+    - name: Scansione VibeWarden
+      id: scan
+      shell: bash
+      env:
+        VW_PATH: ${{ inputs.path }}
+        VW_FAIL_ON: ${{ inputs.fail-on }}
+        VW_VERSION: ${{ inputs.version }}
+        VW_SARIF: ${{ inputs.upload-sarif }}
+        VW_PR_COMMENT: ${{ inputs.pr-comment }}
+        VIBEWARDEN_LICENSE: ${{ inputs.license }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set +e
+        if ! [[ "$VW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+          echo "::error::input 'version' non valido: $VW_VERSION"
+          echo "exit-code=2" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        sarif_file="$RUNNER_TEMP/vibewarden.sarif"
+        args=(scan "$VW_PATH" --fail-on "$VW_FAIL_ON" --no-color --no-prompts --report "$RUNNER_TEMP/vibewarden-report.json")
+        if [ -n "$VIBEWARDEN_LICENSE" ] && [ "$VW_SARIF" = "true" ]; then args+=(--sarif-file "$sarif_file"); fi
+        if [ -n "$VIBEWARDEN_LICENSE" ] && [ "$VW_PR_COMMENT" = "true" ]; then args+=(--pr-comment); fi
+        npx --yes "vibewarden@$VW_VERSION" "${args[@]}"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        if [ -f "$sarif_file" ]; then echo "sarif=$sarif_file" >> "$GITHUB_OUTPUT"; fi
+
+    # Sui repository privati serve GitHub Code Security (a pagamento per il cliente):
+    # se il caricamento fallisce il job continua, il commento sulla PR resta disponibile.
+    - name: Carica i risultati in Code Scanning
+      if: steps.scan.outputs.sarif != ''
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      continue-on-error: true
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif }}
+        category: vibewarden
+
+    - name: Esito
+      shell: bash
+      env:
+        VW_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "${VW_CODE:-2}"

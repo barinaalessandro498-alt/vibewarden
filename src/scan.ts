@@ -1,0 +1,167 @@
+import { realpathSync } from 'node:fs';
+import path from 'node:path';
+import { getGitInfo } from './core/git.ts';
+import { LIMITS } from './core/limits.ts';
+import { computeScore } from './core/score.ts';
+import { SEVERITY_RANK, type Finding, type ProjectContext, type ScanFile, type ScanWarning } from './core/types.ts';
+import { readText, walk } from './core/walker.ts';
+import { checkApiRoutes, middlewareProtectsApi } from './rules/api.ts';
+import { checkCors } from './rules/cors.ts';
+import { checkDebugByName, checkDebugContent } from './rules/debug.ts';
+import { checkDependencies } from './rules/deps/index.ts';
+import { checkEnvFiles, isEnvFileName } from './rules/env.ts';
+import { checkFirebaseRules } from './rules/firebase.ts';
+import { checkHistory, checkSecrets } from './rules/secrets/index.ts';
+import { checkFirebaseAdvanced } from './pro/rules/firebase-advanced.ts';
+import { checkSupabaseAdvanced } from './pro/rules/supabase-advanced.ts';
+import { buildSupabaseModel, checkSupabaseClient, checkSupabaseMigrations } from './rules/supabase.ts';
+
+export interface ScanOptions {
+  root: string;
+  history: boolean;
+  offline: boolean;
+  userAgent: string;
+  /** Licenza Pro attiva: esegue anche le regole avanzate. */
+  pro: boolean;
+}
+
+export interface ScanResult {
+  projectName: string;
+  score: number;
+  findings: Finding[];
+  warnings: ScanWarning[];
+  filesScanned: number;
+  filesSkipped: number;
+  gitHistoryScanned: boolean;
+  durationMs: number;
+}
+
+export async function runScan(options: ScanOptions): Promise<ScanResult> {
+  const started = Date.now();
+  const deadline = started + LIMITS.scanTimeoutMs;
+  const root = realpathSync(options.root);
+  const warnings: ScanWarning[] = [];
+
+  const walked = walk(root, deadline);
+  if (walked.truncated) {
+    warnings.push({
+      code: 'walk-truncated',
+      message: `Analisi interrotta a ${walked.entries.length} file (limite di file o di tempo raggiunto).`,
+    });
+  }
+
+  const git = await getGitInfo(root, walked.entries.map((e) => e.path));
+  if (!git) {
+    warnings.push({
+      code: 'no-git',
+      message: 'La cartella non è un repository git: controlli su .env e cronologia limitati.',
+    });
+  }
+
+  const files: ScanFile[] = [];
+  for (const entry of walked.entries) {
+    const isEnvFile = isEnvFileName(path.posix.basename(entry.path));
+    const tracked = git?.tracked.has(entry.path) ?? false;
+    const ignored = git !== null && !tracked && git.ignored.has(entry.path);
+    // Rispettiamo .gitignore (build, cache, file locali), tranne per i .env: lì cerchiamo variabili pubbliche.
+    if (ignored && !isEnvFile) continue;
+    files.push({ ...entry, isEnvFile, tracked, exposed: !ignored });
+  }
+
+  const ctx = buildContext(files);
+  const findings: Finding[] = [];
+  let skipped = 0;
+  let analyzed = 0;
+  for (const file of files) {
+    if (Date.now() > deadline) {
+      warnings.push({ code: 'scan-timeout', message: 'Tempo massimo di analisi raggiunto: risultati parziali.' });
+      break;
+    }
+    analyzed++;
+    findings.push(...checkDebugByName(file));
+    const content = readText(file.absPath, file.size);
+    if (content === null) {
+      if (file.size > LIMITS.maxFileBytes) skipped++;
+      continue;
+    }
+    const lines = content.split(/\r?\n/);
+    findings.push(...checkSecrets(file, lines));
+    findings.push(...checkCors(file, lines));
+    findings.push(...checkDebugContent(file, content));
+    findings.push(...checkFirebaseRules(file, lines, content));
+    if (options.pro) findings.push(...checkFirebaseAdvanced(file, lines, content));
+    findings.push(...checkSupabaseClient(file, lines, content, ctx));
+    findings.push(...checkApiRoutes(file, lines, content, ctx));
+  }
+  if (skipped > 0) {
+    warnings.push({ code: 'large-files', message: `${skipped} file più grandi di 1 MB non sono stati letti.` });
+  }
+
+  findings.push(...checkEnvFiles(root, files, git !== null));
+  const supabase = buildSupabaseModel(files, ctx);
+  findings.push(...checkSupabaseMigrations(supabase));
+  if (options.pro) findings.push(...checkSupabaseAdvanced(supabase, files));
+  findings.push(...(await checkDependencies(files, { offline: options.offline, userAgent: options.userAgent }, warnings)));
+
+  let gitHistoryScanned = false;
+  if (options.history && git) {
+    const known = new Set(findings.flatMap((f) => (f.secret ? [f.secret.fingerprint] : [])));
+    const before = warnings.length;
+    findings.push(...(await checkHistory(root, known, warnings)));
+    gitHistoryScanned = warnings.length === before;
+  }
+
+  const unique = sortFindings(findings);
+  return {
+    projectName: path.basename(root),
+    score: computeScore(unique),
+    findings: unique,
+    warnings,
+    filesScanned: analyzed,
+    filesSkipped: skipped,
+    gitHistoryScanned,
+    durationMs: Date.now() - started,
+  };
+}
+
+const MIDDLEWARE_FILES = ['middleware', 'proxy'].flatMap((name) =>
+  ['', 'src/'].flatMap((dir) => ['ts', 'js', 'mjs'].map((ext) => `${dir}${name}.${ext}`)),
+);
+
+function buildContext(files: ScanFile[]): ProjectContext {
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const read = (f: ScanFile | undefined) => (f ? (readText(f.absPath, f.size) ?? '') : '');
+  return {
+    viteProject: files.some((f) => /^vite\.config\.[cm]?[jt]s$/.test(f.path)),
+    usesSupabase:
+      files.some((f) => /(?:^|\/)supabase\//.test(f.path)) ||
+      files.some((f) => path.posix.basename(f.path) === 'package.json' && read(f).includes('"@supabase/')),
+    nextMiddlewareAuth: MIDDLEWARE_FILES.some((p) => {
+      const content = read(byPath.get(p));
+      return content.length > 0 && middlewareProtectsApi(content);
+    }),
+  };
+}
+
+/** Deduplica e ordina: prima i più gravi, poi per file e riga. La numerazione di fix-prompts.md segue questo ordine. */
+export function sortFindings(findings: Finding[]): Finding[] {
+  return dedupe(findings).sort(compareFindings);
+}
+
+function dedupe(findings: Finding[]): Finding[] {
+  const seen = new Set<string>();
+  return findings.filter((f) => {
+    const key = [f.ruleId, f.file, f.line, f.commit, f.secret?.fingerprint].join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function compareFindings(a: Finding, b: Finding): number {
+  return (
+    SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
+    a.file.localeCompare(b.file) ||
+    (a.line ?? 0) - (b.line ?? 0)
+  );
+}

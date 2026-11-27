@@ -1,0 +1,17 @@
+{
+  "name": "vibewarden",
+  "owner": {
+    "name": "VibeWarden"
+  },
+  "description": "Strumenti di sicurezza locali per app create con l'AI: scansione e correzione guidata dei problemi.",
+  "plugins": [
+    {
+      "name": "vibewarden",
+      "source": "./plugin",
+      "description": "Trova i problemi di sicurezza nelle app create con l'AI e li corregge con te, uno alla volta. Tutto in locale.",
+      "version": "0.1.0",
+      "category": "security",
+      "homepage": "https://vibewarden.pages.dev"
+    }
+  ]
+}

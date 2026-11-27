@@ -1,0 +1,181 @@
+import path from 'node:path';
+import { makeFinding } from '../../core/finding.ts';
+import { LIMITS } from '../../core/limits.ts';
+import { escapeRegExp, makeLineLocator } from '../../core/text.ts';
+import { lowerSeverity, maxSeverity, type Finding, type ScanFile, type ScanWarning } from '../../core/types.ts';
+import { readText } from '../../core/walker.ts';
+import { depKey, normalizeName, queryOsv, type Vulnerability } from './osv.ts';
+import {
+  parsePackageLock,
+  parsePnpmLock,
+  parseRequirements,
+  parseYarnLock,
+  type Dependency,
+} from './parsers.ts';
+
+const LOCKFILE_PARSERS = new Map<string, (file: string, content: string) => Dependency[]>([
+  ['package-lock.json', parsePackageLock],
+  ['npm-shrinkwrap.json', parsePackageLock],
+  ['pnpm-lock.yaml', parsePnpmLock],
+  ['yarn.lock', parseYarnLock],
+]);
+const NODE_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
+const REQUIREMENTS = /^requirements[\w.-]*\.txt$/i;
+const MAX_IDS_SHOWN = 5;
+
+export interface DepsOptions {
+  offline: boolean;
+  userAgent: string;
+}
+
+export async function checkDependencies(
+  files: ScanFile[],
+  options: DepsOptions,
+  warnings: ScanWarning[],
+): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  const paths = new Set(files.map((f) => f.path));
+  const deps: Dependency[] = [];
+  const contents = new Map<string, string>();
+
+  for (const file of files) {
+    if (!file.exposed) continue;
+    const base = path.posix.basename(file.path);
+    if (base === 'package.json') {
+      if (!hasLockfile(file.path, paths)) {
+        findings.push(
+          makeFinding('DEP003', { file: file.path, evidence: 'Nessun lockfile in questa cartella o in quelle superiori.' }),
+        );
+      }
+      continue;
+    }
+    const parser = LOCKFILE_PARSERS.get(base);
+    const isRequirements = REQUIREMENTS.test(base);
+    if (!parser && !isRequirements) continue;
+    const content = readText(file.absPath, file.size, LIMITS.maxLockfileBytes);
+    if (content === null) {
+      warnings.push({ code: 'lockfile-unreadable', message: `${file.path} non è stato letto (troppo grande o illeggibile).` });
+      continue;
+    }
+    contents.set(file.path, content);
+    if (parser) {
+      deps.push(...parser(file.path, content));
+      continue;
+    }
+    const parsed = parseRequirements(file.path, content);
+    deps.push(...parsed.deps);
+    if (parsed.unpinned.length > 0) {
+      const shown = parsed.unpinned.slice(0, 8).join(', ');
+      const more = parsed.unpinned.length > 8 ? ` e altri ${parsed.unpinned.length - 8}` : '';
+      findings.push(
+        makeFinding('DEP002', {
+          file: file.path,
+          evidence: `${parsed.unpinned.length} pacchetti senza versione esatta: ${shown}${more}.`,
+          details: { packages: `${shown}${more}` },
+        }),
+      );
+    }
+  }
+
+  if (deps.length === 0) return findings;
+  if (options.offline) {
+    warnings.push({ code: 'offline', message: 'Modalità offline: vulnerabilità delle dipendenze non controllate.' });
+    return findings;
+  }
+
+  let results: Map<string, Vulnerability[]>;
+  try {
+    results = await queryOsv(deps, options.userAgent);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'errore sconosciuto';
+    warnings.push({
+      code: 'osv-unavailable',
+      message: `Impossibile contattare OSV.dev (${reason}): vulnerabilità delle dipendenze non controllate.`,
+    });
+    return findings;
+  }
+
+  const seen = new Set<string>();
+  for (const dep of deps) {
+    const key = depKey(dep);
+    const id = `${dep.file}|${key}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const vulns = results.get(key);
+    if (!vulns || vulns.length === 0) continue;
+
+    let severity = maxSeverity(vulns.map((v) => v.severity));
+    if (dep.dev) severity = lowerSeverity(severity);
+    const ids = [...new Set(vulns.map((v) => v.aliases.find((a) => a.startsWith('CVE-')) ?? v.id))];
+    const idsText =
+      ids.slice(0, MAX_IDS_SHOWN).join(', ') + (ids.length > MAX_IDS_SHOWN ? ` e altre ${ids.length - MAX_IDS_SHOWN}` : '');
+    const fixed = targetVersion(dep, vulns);
+    const content = contents.get(dep.file) ?? '';
+
+    const details: Record<string, string> = {
+      package: dep.name,
+      version: dep.version,
+      ecosystem: dep.ecosystem,
+      ids: idsText,
+    };
+    if (fixed) details.fixed = fixed;
+    findings.push(
+      makeFinding('DEP001', {
+        file: dep.file,
+        line: findDependencyLine(content, dep),
+        evidence:
+          `${dep.name}@${dep.version}: ${idsText}` +
+          (fixed ? ` · corretta in ${fixed}` : '') +
+          (dep.dev ? ' · solo sviluppo' : ''),
+        severity,
+        details,
+      }),
+    );
+  }
+  return findings;
+}
+
+/** Un package.json è coperto se c'è un lockfile nella sua cartella o in una superiore (monorepo). */
+function hasLockfile(packageJsonPath: string, paths: Set<string>): boolean {
+  let dir = path.posix.dirname(packageJsonPath);
+  for (;;) {
+    if (NODE_LOCKFILES.some((lock) => paths.has(dir === '.' ? lock : `${dir}/${lock}`))) return true;
+    if (dir === '.') return false;
+    dir = path.posix.dirname(dir);
+  }
+}
+
+/** La versione minima che corregge TUTTE le vulnerabilità note, se OSV la indica. */
+function targetVersion(dep: Dependency, vulns: Vulnerability[]): string | null {
+  const name = normalizeName(dep.name, dep.ecosystem);
+  let target: string | null = null;
+  for (const v of vulns) {
+    const candidates = (v.fixed.get(name) ?? []).filter((f) => compareVersions(f, dep.version) > 0);
+    const lowest = candidates.sort(compareVersions)[0];
+    if (!lowest) return null; // almeno una vulnerabilità senza correzione nota
+    if (!target || compareVersions(lowest, target) > 0) target = lowest;
+  }
+  return target;
+}
+
+/** Confronto numerico semplice (1.10.0 > 1.9.3); i suffissi pre-release vengono ignorati. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(/[^0-9]+/).filter(Boolean).map(Number);
+  const pb = b.split(/[^0-9]+/).filter(Boolean).map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+function findDependencyLine(content: string, dep: Dependency): number | undefined {
+  if (!content) return undefined;
+  const name = escapeRegExp(dep.name);
+  const pattern =
+    dep.ecosystem === 'PyPI'
+      ? new RegExp(`^\\s*${dep.name.split('-').map(escapeRegExp).join('[-_.]')}\\b`, 'im')
+      : new RegExp(`node_modules/${name}"|["/\\s]${name}[@/]${escapeRegExp(dep.version)}|^"?${name}@`, 'm');
+  const match = pattern.exec(content);
+  return match ? makeLineLocator(content)(match.index) : undefined;
+}

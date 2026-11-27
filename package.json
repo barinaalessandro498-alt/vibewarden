@@ -1,0 +1,38 @@
+{
+  "name": "vibewarden",
+  "version": "0.1.0",
+  "description": "Trova i problemi di sicurezza nelle app create con l'AI. Tutto in locale: il tuo codice non lascia mai il tuo computer.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "vibewarden": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "node src/cli.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "security",
+    "scanner",
+    "secrets",
+    "supabase",
+    "firebase",
+    "vibe-coding",
+    "cli"
+  ],
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

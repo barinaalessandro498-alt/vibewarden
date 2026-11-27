@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+
+# segreti locali: mai nel repo
+.env
+.env.*
+!.env.example
+
+# file generati da vibewarden quando si scansiona questo stesso repo
+vibewarden-report.json
+vibewarden-report.html
+vibewarden.sarif
+fix-prompts.md
+.vibewarden/
