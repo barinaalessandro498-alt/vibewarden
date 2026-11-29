@@ -63,7 +63,12 @@ jobs:
     name: Action pubblicata (@v1)
     runs-on: ubuntu-latest
     steps:
+      # In una sottocartella: nella radice il package.json si chiama "vibewarden" e npx userebbe il progetto
+      # locale (non installato) invece del pacchetto pubblicato. Ai repository dei clienti non succede.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
       - uses: barinaalessandro498-alt/vibewarden@v1
         with:
+          path: repo
           fail-on: alta
