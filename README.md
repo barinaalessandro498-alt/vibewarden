@@ -198,7 +198,7 @@ npx vibewarden activate <chiave> | license | deactivate
 
 **Codici di uscita:** `0` ok, `1` problemi sopra la soglia di `--fail-on`, `2` errore, `3` commit da bloccare (solo con `--staged`).
 
-Requisiti: **Node.js 22.18** o successivo. Funziona su Windows, macOS e Linux.
+Requisiti: **Node.js 22** o successivo. Funziona su Windows, macOS e Linux.
 
 ## Privacy e rete
 

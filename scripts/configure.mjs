@@ -45,7 +45,7 @@ const DOCS = ['README.md', 'plugin/README.md', 'docs/github-action.md', 'docs/pu
 const user = values['github-user'];
 if (user !== undefined) {
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(user)) fail(`nome utente GitHub non valido: ${user}`);
-  for (const rel of DOCS) {
+  for (const rel of [...DOCS, 'package.json']) {
     edit(rel, (text) =>
       text
         .replace(/<utente-github>|&lt;utente-github&gt;/g, user)

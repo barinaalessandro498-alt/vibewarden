@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Trova i problemi di sicurezza nelle app create con l'AI. Tutto in locale: il tuo codice non lascia mai il tuo computer.",
   "license": "MIT",
+  "homepage": "https://vibewarden.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/<utente-github>/vibewarden.git"
+  },
+  "bugs": {
+    "url": "https://github.com/<utente-github>/vibewarden/issues"
+  },
   "type": "module",
   "bin": {
     "vibewarden": "dist/cli.js"
@@ -14,7 +22,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

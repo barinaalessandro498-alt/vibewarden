@@ -28,7 +28,7 @@ const PLACEHOLDERS = [
   [/<utente-github>|&lt;utente-github&gt;/, 'utente GitHub non impostato (npm run configure -- --github-user <nome>)'],
   [/__NOME_TITOLARE__|__EMAIL_CONTATTO__/, 'titolare o email della privacy non impostati (--owner-name, --contact-email)'],
 ];
-for (const rel of [...DOCS, 'site/public/bot.html', 'site/public/privacy.html']) {
+for (const rel of [...DOCS, 'package.json', 'site/public/bot.html', 'site/public/privacy.html']) {
   for (const [re, message] of PLACEHOLDERS) if (re.test(read(rel))) problems.push(`${rel}: ${message}`);
 }
 const config = read('src/pro/config.ts');

@@ -20,6 +20,6 @@ In Claude Code:
 
 ## Requisiti
 
-Node.js 22.18 o successivo. Il plugin usa il comando `vibewarden` se è installato, altrimenti `npx vibewarden`.
+Node.js 22 o successivo. Il plugin usa il comando `vibewarden` se è installato, altrimenti `npx vibewarden`.
 
 Il plugin usa il tuo Claude Code e i tuoi token: VibeWarden non ha server e non vede il tuo codice.
