@@ -57,3 +57,13 @@ jobs:
       # VibeWarden controlla sé stesso: nessun segreto nel repository.
       - name: Auto-scansione
         run: node dist/cli.js scan . --offline --no-report --no-prompts --fail-on bassa
+
+  # La GitHub Action pubblicata, usata esattamente come la usa un cliente (versione Free, senza licenza).
+  action:
+    name: Action pubblicata (@v1)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: barinaalessandro498-alt/vibewarden@v1
+        with:
+          fail-on: alta
