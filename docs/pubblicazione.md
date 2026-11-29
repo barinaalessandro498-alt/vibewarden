@@ -160,14 +160,20 @@ Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel fra
 
 ## 7. Ogni nuova versione
 
+Dalla 0.2.0 la pubblicazione la fa GitHub, con il workflow `.github/workflows/publish.yml`: niente più `npm publish` dal tuo computer, e su npm compare la **provenance** (la prova verificabile che il pacchetto è stato costruito da questo repository).
+
 ```powershell
 npm run configure -- --version 0.2.0       # aggiorna pacchetto, plugin, Action e documentazione insieme
 npm run check:release
 git commit -am "release 0.2.0"
-git tag v0.2.0
-git push; git push origin v0.2.0
-npm publish
+git push
+git tag v0.2.0; git push origin v0.2.0     # parte la pubblicazione su npm
+git tag -f v1; git push -f origin v1       # sposta il tag "principale" della GitHub Action
 ```
+
+Il workflow controlla che il tag coincida con la versione di `package.json`, esegue test e build e pubblica. Lo segui in **Actions → Pubblica su npm**.
+
+Configurazione da fare **una volta sola** su npmjs.com: pacchetto `vibewarden` → **Settings → Trusted Publisher → GitHub Actions**, con utente `barinaalessandro498-alt`, repository `vibewarden` (il nome esatto del repository su GitHub), workflow `publish.yml`, environment `npm`. Poi, nella stessa pagina, scegli **"Require two-factor authentication and disallow tokens"**: da quel momento si può pubblicare solo dal workflow.
 
 Cloudflare aggiorna il sito da solo. Chi usa il plugin riceve la nuova versione con `/plugin marketplace update vibewarden`.
 
