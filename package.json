@@ -6,10 +6,10 @@
   "homepage": "https://vibewarden.pages.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<utente-github>/vibewarden.git"
+    "url": "git+https://github.com/barinaalessandro498-alt/vibewarden.git"
   },
   "bugs": {
-    "url": "https://github.com/<utente-github>/vibewarden/issues"
+    "url": "https://github.com/barinaalessandro498-alt/vibewarden/issues"
   },
   "type": "module",
   "bin": {

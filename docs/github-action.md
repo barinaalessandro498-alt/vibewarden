@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21 # serve al controllo degli ultimi 20 commit
-      - uses: <utente-github>/vibewarden@v0.1.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.1.0
 ```
 
 Il job fallisce se trova problemi di gravità **alta** o **critica**. Puoi cambiare la soglia con `fail-on`.
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: <utente-github>/vibewarden@v0.1.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.1.0
         with:
           license: ${{ secrets.VIBEWARDEN_LICENSE }}
 ```

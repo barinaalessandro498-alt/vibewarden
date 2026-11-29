@@ -101,7 +101,7 @@ I prompt sono costruiti da modelli scritti a mano per ogni regola, **senza nessu
 ## Plugin per Claude Code
 
 ```text
-/plugin marketplace add <utente-github>/vibewarden
+/plugin marketplace add barinaalessandro498-alt/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: <utente-github>/vibewarden@v0.1.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.1.0
 ```
 
 Il job fallisce se trova problemi gravi. Con una licenza Pro carica i risultati in **GitHub Code Scanning** e pubblica un **commento riassuntivo sulla pull request**. Il commento contiene solo titoli e posizioni, mai estratti o anteprime dei segreti. Tutti i dettagli sono in [docs/github-action.md](docs/github-action.md).

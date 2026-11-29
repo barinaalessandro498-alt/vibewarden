@@ -9,7 +9,7 @@ Il tuo codice non lascia mai il tuo computer: la scansione gira in locale. L'uni
 In Claude Code:
 
 ```
-/plugin marketplace add <utente-github>/vibewarden
+/plugin marketplace add barinaalessandro498-alt/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
