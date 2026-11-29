@@ -192,8 +192,21 @@ Fai così:
             <li>✓ GitHub Code Scanning (SARIF) e commento sulle pull request</li>
             <li>✓ Controllo passivo del tuo sito pubblicato</li>
           </ul>
-          <a href="#prezzi" data-checkout class="mt-8 inline-block rounded-lg bg-mint px-4 py-2 font-semibold text-ink hover:brightness-110">Acquista Pro</a>
-          <p class="mt-3 text-xs text-muted">Pagamento sicuro con Lemon Squeezy. Ricevi la chiave via email e la attivi con <code class="font-mono">npx vibewarden activate</code>.</p>
+          <!-- Uno solo dei due blocchi è visibile: lo sceglie `npm run configure -- --checkout-url`. -->
+          <div data-pro="buy" hidden>
+            <a href="#prezzi" data-checkout class="mt-8 inline-block rounded-lg bg-mint px-4 py-2 font-semibold text-ink hover:brightness-110">Acquista Pro</a>
+            <p class="mt-3 text-xs text-muted">Pagamento sicuro con Lemon Squeezy. Ricevi la chiave via email e la attivi con <code class="font-mono">npx vibewarden activate</code>.</p>
+          </div>
+          <form data-pro="waitlist" data-waitlist-url="" data-waitlist-email="__EMAIL_CONTATTO__" class="mt-8" novalidate>
+            <p class="font-semibold text-mint">Pro in arrivo</p>
+            <p class="mt-1 text-xs text-muted">Lascia la tua email: ti scriviamo una volta sola, quando Pro sarà disponibile.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <label for="waitlist-email" class="sr-only">La tua email</label>
+              <input id="waitlist-email" type="email" required autocomplete="email" placeholder="tu@esempio.it" class="min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-sm text-text placeholder:text-muted focus:border-mint focus:outline-none">
+              <button type="submit" class="rounded-lg bg-mint px-4 py-2 text-sm font-semibold text-ink hover:brightness-110">Avvisami</button>
+            </div>
+            <p data-waitlist-status class="mt-2 text-xs text-muted" role="status"></p>
+          </form>
         </div>
       </div>
     </div>

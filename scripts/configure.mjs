@@ -16,6 +16,7 @@ const { values } = parseArgs({
     'store-id': { type: 'string' },
     'product-id': { type: 'string' },
     'checkout-url': { type: 'string' },
+    'waitlist-url': { type: 'string' },
     'owner-name': { type: 'string' },
     'contact-email': { type: 'string' },
     version: { type: 'string' },
@@ -87,7 +88,19 @@ if (values['store-id'] !== undefined || values['product-id'] !== undefined) {
 const checkout = values['checkout-url'];
 if (checkout !== undefined) {
   if (!/^https:\/\/[a-z0-9-]+\.lemonsqueezy\.com\/[\w./?=&-]+$/i.test(checkout)) fail('checkout-url deve essere un link https://<negozio>.lemonsqueezy.com/...');
-  edit('site/public/index.html', (text) => text.replace(/href="[^"]*" data-checkout/, `href="${escapeHtml(checkout)}" data-checkout`));
+  edit('site/public/index.html', (text) =>
+    text
+      .replace(/href="[^"]*" data-checkout/, `href="${escapeHtml(checkout)}" data-checkout`)
+      // Pro ora si può comprare: compare "Acquista Pro", sparisce la lista d'attesa.
+      .replace('<div data-pro="buy" hidden>', '<div data-pro="buy">')
+      .replace(/<form data-pro="waitlist"(?! hidden)/, '<form data-pro="waitlist" hidden'),
+  );
+}
+
+const waitlist = values['waitlist-url'];
+if (waitlist !== undefined) {
+  if (!/^https:\/\/[^\s"<>]+$/i.test(waitlist)) fail('waitlist-url deve essere un indirizzo https:// (es. il link di un modulo Tally)');
+  edit('site/public/index.html', (text) => text.replace(/data-waitlist-url="[^"]*"/, `data-waitlist-url="${escapeHtml(waitlist)}"`));
 }
 
 if (values['owner-name'] !== undefined) {
@@ -96,6 +109,8 @@ if (values['owner-name'] !== undefined) {
 if (values['contact-email'] !== undefined) {
   if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(values['contact-email'])) fail('email non valida');
   edit('site/public/privacy.html', (text) => text.replace(/(<span data-email>)[^<]*(<\/span>)/, `$1${escapeHtml(values['contact-email'])}$2`));
+  // Senza un modulo esterno, la lista d'attesa di Pro arriva a questo indirizzo via email.
+  edit('site/public/index.html', (text) => text.replace(/data-waitlist-email="[^"]*"/, `data-waitlist-email="${escapeHtml(values['contact-email'])}"`));
 }
 
 const version = values.version;

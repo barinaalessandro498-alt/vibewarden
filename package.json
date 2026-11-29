@@ -29,6 +29,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "node src/cli.ts",
     "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
     "demo": "node scripts/demo.mjs",
     "docs:rules": "node scripts/rules-doc.ts",
     "icon": "node scripts/make-icon.mjs",

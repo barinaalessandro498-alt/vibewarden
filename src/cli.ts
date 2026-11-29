@@ -6,7 +6,7 @@ import { maskSecret } from './core/mask.ts';
 import { SEVERITY_RANK, type Finding, type Severity } from './core/types.ts';
 import { HOMEPAGE } from './core/util.ts';
 import { HookError, installHook, uninstallHook } from './hook.ts';
-import { LEMON_SQUEEZY } from './pro/config.ts';
+import { LEMON_SQUEEZY, proCallToAction } from './pro/config.ts';
 import { renderHtmlReport, writeHtmlReport } from './pro/html-report.ts';
 import {
   activateLicense,
@@ -167,7 +167,7 @@ async function scanUrlCommand(args: string[]): Promise<number> {
 
   const license = await getLicenseState({ offline: false });
   if (!license.pro) {
-    process.stderr.write(`scan-url è una funzione Pro (${license.reason}).\nAcquista una licenza: ${LEMON_SQUEEZY.buyUrl}\n`);
+    process.stderr.write(`scan-url è una funzione Pro (${license.reason}).\n${proCallToAction()}\n`);
     return 2;
   }
   const keyDir = path.resolve(values['key-dir'] ?? '.');
@@ -275,7 +275,7 @@ async function scanCommand(args: string[]): Promise<number> {
   if (!license.pro && (wantsHtml || wantsSarif || values['pr-comment'])) {
     process.stderr.write(
       `Report HTML, SARIF e commento sulla PR sono funzioni Pro: non generati (${license.reason}).\n` +
-        `Acquista una licenza: ${LEMON_SQUEEZY.buyUrl}\n`,
+        `${proCallToAction()}\n`,
     );
   }
 
@@ -380,7 +380,7 @@ async function licenseCommand(command: 'activate' | 'deactivate' | 'license', ar
 }
 
 function describeLicense(state: LicenseState): string {
-  if (!state.pro) return `Pro non attivo: ${state.reason}.\nAcquista una licenza: ${LEMON_SQUEEZY.buyUrl}`;
+  if (!state.pro) return `Pro non attivo: ${state.reason}.\n${proCallToAction()}`;
   const stored = readStored();
   const parts = [`${state.productName} attivo`];
   if (stored && state.source !== 'env') parts.push(`chiave ${maskSecret(stored.key)}`, `verificata il ${stored.validatedAt.slice(0, 10)}`);

@@ -18,3 +18,10 @@ export const LEMON_SQUEEZY: ProductConfig = {
   productIds: [],
   buyUrl: `${HOMEPAGE}/#prezzi`,
 };
+
+/** Finché il negozio non è configurato Pro non si può comprare: i messaggi rimandano alla lista d'attesa. */
+export function proCallToAction(product: ProductConfig = LEMON_SQUEEZY): string {
+  return product.storeId > 0 && product.productIds.length > 0
+    ? `Acquista una licenza: ${product.buyUrl}`
+    : `VibeWarden Pro è in arrivo: lascia la tua email su ${product.buyUrl}`;
+}

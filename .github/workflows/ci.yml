@@ -10,11 +10,13 @@ permissions:
 
 jobs:
   test:
+    name: Node ${{ matrix.node }} · ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: ['22', '24']
+        # 22.0.0 è la versione minima dichiarata in package.json ("engines": ">=22").
+        node: ['22.0.0', '22.x', '24.x']
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,8 +28,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
-      - run: npm run site:build
+
+      # Vitest 4 usa Vite 8, che richiede Node >= 22.12: su 22.0.0 non può girare.
+      - name: Test (182)
+        if: matrix.node != '22.0.0'
+        run: npm test
+
+      # Su TUTTE le versioni, 22.0.0 compresa: il pacchetto compilato, eseguito come da un utente.
+      - name: Smoke test del pacchetto compilato
+        run: npm run smoke
+
+      - name: Build del sito
+        if: matrix.node != '22.0.0'
+        run: npm run site:build
+
       # VibeWarden controlla sé stesso: nessun segreto nel repository.
-      - run: node dist/cli.js scan . --offline --no-report --no-prompts --fail-on bassa
+      - name: Auto-scansione
+        run: node dist/cli.js scan . --offline --no-report --no-prompts --fail-on bassa

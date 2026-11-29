@@ -31,13 +31,31 @@ const PLACEHOLDERS = [
 for (const rel of [...DOCS, 'package.json', 'site/public/bot.html', 'site/public/privacy.html']) {
   for (const [re, message] of PLACEHOLDERS) if (re.test(read(rel))) problems.push(`${rel}: ${message}`);
 }
+// Lemon Squeezy: tutto o niente. Senza, si lancia con Pro "in arrivo"; a metà, chi compra non potrebbe attivare.
 const config = read('src/pro/config.ts');
-if (/storeId: 0\b/.test(config) || /productIds: \[\s*\]/.test(config)) {
-  problems.push('src/pro/config.ts: store/product ID di Lemon Squeezy non impostati (--store-id, --product-id)');
+const index = read('site/public/index.html');
+const lemon = {
+  'store ID (--store-id)': !/storeId: 0\b/.test(config),
+  'product ID (--product-id)': !/productIds: \[\s*\]/.test(config),
+  'link di acquisto (--checkout-url)': !/href="#prezzi" data-checkout/.test(index),
+};
+const missing = Object.keys(lemon).filter((k) => !lemon[k]);
+const buyVisible = !/data-pro="buy" hidden/.test(index);
+const waitlistVisible = !/<form data-pro="waitlist"[^>]*\shidden[\s>]/.test(index);
+const warnings = [];
+if (missing.length === 0) {
+  if (!buyVisible || waitlistVisible) {
+    problems.push('site/public/index.html: Lemon Squeezy è configurato ma la landing non mostra "Acquista Pro" (riesegui configure --checkout-url)');
+  }
+} else if (missing.length === Object.keys(lemon).length) {
+  warnings.push('Lemon Squeezy non configurato: Pro non è acquistabile e la landing mostra "Pro in arrivo" con la lista d\'attesa.');
+  if (buyVisible || !waitlistVisible) {
+    problems.push('site/public/index.html: senza Lemon Squeezy deve essere visibile la lista d\'attesa, non "Acquista Pro"');
+  }
+} else {
+  problems.push(`Lemon Squeezy configurato solo in parte, manca: ${missing.join(', ')}. Chi compra non riuscirebbe ad attivare la licenza.`);
 }
-if (/href="#prezzi" data-checkout/.test(read('site/public/index.html'))) {
-  problems.push('site/public/index.html: link di acquisto non impostato (--checkout-url)');
-}
+for (const w of warnings) console.warn(`Avviso: ${w}`);
 
 if (problems.length > 0) {
   console.error(`Pubblicazione bloccata, ${problems.length} cose da sistemare:\n- ${problems.join('\n- ')}`);
