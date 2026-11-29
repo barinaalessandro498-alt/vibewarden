@@ -22,26 +22,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+
+      # Gli strumenti di sviluppo (TypeScript, Vitest 4 / Vite 8, Tailwind) richiedono Node >= 22.12 e un npm
+      # recente: per la riga 22.0.0 si compila con l'ultima 22.x, poi si esegue il pacchetto su 22.0.0 esatto.
+      - name: Node per la compilazione
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node == '22.0.0' && '22.x' || matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
 
-      # Vitest 4 usa Vite 8, che richiede Node >= 22.12: su 22.0.0 non può girare.
       - name: Test (182)
         if: matrix.node != '22.0.0'
         run: npm test
 
-      # Su TUTTE le versioni, 22.0.0 compresa: il pacchetto compilato, eseguito come da un utente.
-      - name: Smoke test del pacchetto compilato
-        run: npm run smoke
-
       - name: Build del sito
         if: matrix.node != '22.0.0'
         run: npm run site:build
+
+      # Da qui in poi gira il pacchetto compilato, come per un utente: nessuna dipendenza esterna.
+      - name: Node ${{ matrix.node }} per l'esecuzione
+        if: matrix.node == '22.0.0'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.0.0'
+
+      - name: Smoke test del pacchetto compilato
+        run: |
+          node --version
+          node scripts/smoke.mjs
 
       # VibeWarden controlla sé stesso: nessun segreto nel repository.
       - name: Auto-scansione
