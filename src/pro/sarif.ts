@@ -39,7 +39,7 @@ export function buildSarif(result: ScanResult, version: string) {
                 shortDescription: { text: rule.title },
                 fullDescription: { text: rule.risk },
                 help: {
-                  text: `${rule.risk}\n\nEsegui "npx vibewarden scan" in locale: fix-prompts.md contiene un prompt di correzione pronto per Claude Code o Cursor.`,
+                  text: `${rule.risk}\n\nEsegui "npx github:barinaalessandro498-alt/vibewarden scan" in locale: fix-prompts.md contiene un prompt di correzione pronto per Claude Code o Cursor.`,
                 },
                 defaultConfiguration: { level: LEVEL[rule.severity] },
                 properties: {

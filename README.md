@@ -5,7 +5,7 @@
 Claude Code, Cursor, Lovable e Bolt ti fanno costruire un'app in un pomeriggio. Ogni tanto però lasciano una chiave API nel codice, una tabella Supabase aperta a tutti o un file `.env` nel repository. VibeWarden li trova in pochi secondi e, per ogni problema, scrive il prompt da incollare nel tuo assistente AI per sistemarlo.
 
 ```bash
-npx vibewarden scan
+npx github:barinaalessandro498-alt/vibewarden scan
 ```
 
 > **Il tuo codice non lascia mai il tuo computer.** Niente server, niente account, niente telemetria. L'unica chiamata di rete va a [OSV.dev](https://osv.dev), con solo nomi e versioni dei pacchetti, e si spegne con `--offline`.
@@ -113,7 +113,7 @@ I prompt sono costruiti da modelli scritti a mano per ogni regola, **senza nessu
 ## Blocca i segreti prima del commit
 
 ```bash
-npx vibewarden install-hook
+npx github:barinaalessandro498-alt/vibewarden install-hook
 ```
 
 Da quel momento ogni `git commit` che contiene un segreto o un file `.env` viene fermato. Il controllo guarda **solo i file in stage**, non usa la rete ed è istantaneo.
@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.1.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.1.1
 ```
 
 Il job fallisce se trova problemi gravi. Con una licenza Pro carica i risultati in **GitHub Code Scanning** e pubblica un **commento riassuntivo sulla pull request**. Il commento contiene solo titoli e posizioni, mai estratti o anteprime dei segreti. Tutti i dettagli sono in [docs/github-action.md](docs/github-action.md).
@@ -147,9 +147,9 @@ Il job fallisce se trova problemi gravi. Con una licenza Pro carica i risultati 
 Oltre al codice, VibeWarden può controllare il sito **già pubblicato**: file `.env` o `.git` scaricabili, segreti nel JavaScript, source map, intestazioni di sicurezza, cookie di sessione, certificato HTTPS.
 
 ```bash
-npx vibewarden init          # nella cartella del progetto
+npx github:barinaalessandro498-alt/vibewarden init          # nella cartella del progetto
 # pubblica il sito con il file public/.well-known/vibewarden.txt appena creato
-npx vibewarden scan-url https://ilmiosito.it
+npx github:barinaalessandro498-alt/vibewarden scan-url https://ilmiosito.it
 ```
 
 Le regole, scritte nel codice e non disattivabili:
@@ -173,15 +173,17 @@ Le regole, scritte nel codice e non disattivabili:
 La parte Free è open source con licenza MIT. Pro si attiva con una chiave di licenza:
 
 ```bash
-npx vibewarden activate <chiave>
+npx github:barinaalessandro498-alt/vibewarden activate <chiave>
 ```
 
 La licenza viene verificata con Lemon Squeezy e poi funziona **offline per 30 giorni**. In CI basta impostare il secret `VIBEWARDEN_LICENSE`.
 
 ## Riferimento dei comandi
 
+Con npx anteponi `npx github:barinaalessandro498-alt/vibewarden` al posto di `vibewarden`, oppure installalo una volta con `npm install -g github:barinaalessandro498-alt/vibewarden`.
+
 ```text
-npx vibewarden scan [cartella]      Analizza un progetto (default: la cartella corrente)
+vibewarden scan [cartella]          Analizza un progetto (default: la cartella corrente)
   --fail-on <gravità>                critica | alta | media | bassa | nessuna (default: alta)
   --offline                          Nessuna chiamata di rete
   --no-history                       Non analizzare gli ultimi 20 commit
@@ -191,14 +193,14 @@ npx vibewarden scan [cartella]      Analizza un progetto (default: la cartella c
   --staged                           Solo i file in stage (lo usa l'hook)
   --html, --sarif, --pr-comment      Funzioni Pro
 
-npx vibewarden install-hook | uninstall-hook
-npx vibewarden init | scan-url <url>
-npx vibewarden activate <chiave> | license | deactivate
+vibewarden install-hook | uninstall-hook
+vibewarden init | scan-url <url>
+vibewarden activate <chiave> | license | deactivate
 ```
 
 **Codici di uscita:** `0` ok, `1` problemi sopra la soglia di `--fail-on`, `2` errore, `3` commit da bloccare (solo con `--staged`).
 
-Requisiti: **Node.js 22** o successivo. Funziona su Windows, macOS e Linux.
+Requisiti: **Node.js 22** o successivo e **git** (VibeWarden si scarica da GitHub: la prima esecuzione richiede circa un minuto, poi resta in cache). Funziona su Windows, macOS e Linux.
 
 ## Privacy e rete
 
@@ -236,7 +238,7 @@ No. VibeWarden trova gli errori più comuni delle app fatte in fretta. Un punteg
 
 ```bash
 npm install
-npm test            # 182 test, nessuna rete necessaria
+npm test            # 184 test, nessuna rete necessaria
 npm run build
 npm run demo        # crea demo/vulnerable-app, un'app volutamente vulnerabile
 node dist/cli.js scan demo/vulnerable-app

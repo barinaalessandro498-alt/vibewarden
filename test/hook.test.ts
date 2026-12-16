@@ -46,7 +46,7 @@ describe('install-hook / uninstall-hook', () => {
     expect(await installHook(p.dir, '9.9.9')).toContain('aggiornato');
     const content = readFileSync(hookPath(), 'utf8');
     expect(content.match(/>>> vibewarden/g)).toHaveLength(1);
-    expect(content).toContain('vibewarden@9.9.9');
+    expect(content).toContain('vibewarden#v9.9.9');
     expect(content).toContain('-eq 3'); // blocca solo con il codice dedicato
     expect(await uninstallHook(p.dir)).toContain('rimosso');
     expect(existsSync(hookPath())).toBe(false);

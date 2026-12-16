@@ -38,7 +38,7 @@ export function renderPrComment(result: ScanResult, version: string): string {
     if (result.findings.length > MAX_ROWS) lines.push('', `…e altri ${result.findings.length - MAX_ROWS} problemi.`);
     lines.push(
       '',
-      '> Per correggerli esegui `npx vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
+      '> Per correggerli esegui `npx github:barinaalessandro498-alt/vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
     );
   }
   lines.push('', `<sub>VibeWarden ${version} · la scansione è avvenuta nel runner di questo repository.</sub>`);

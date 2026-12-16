@@ -36,7 +36,7 @@ const HELP = `vibewarden: trova i problemi di sicurezza nelle app create con l'A
 Tutto gira in locale: il tuo codice non lascia mai il tuo computer.
 
 Uso:
-  npx vibewarden scan [cartella] [opzioni]
+  vibewarden scan [cartella] [opzioni]
 
 Opzioni di scan:
   --fail-on <gravità>   critica | alta | media | bassa | nessuna (default: alta).
@@ -61,23 +61,23 @@ Funzioni Pro (richiedono una licenza):
   Le regole avanzate Supabase/Firebase si attivano da sole con la licenza.
 
 Controllo passivo del tuo sito (Pro):
-  npx vibewarden init [cartella]     Crea la chiave del sito e il file di verifica da pubblicare
+  vibewarden init [cartella]     Crea la chiave del sito e il file di verifica da pubblicare
                                      in https://<tuo-sito>${WELL_KNOWN_PATH}
-  npx vibewarden scan-url <url>      Solo richieste GET, al massimo 50 e una al secondo, e solo
+  vibewarden scan-url <url>      Solo richieste GET, al massimo 50 e una al secondo, e solo
                                      se il sito espone il file di verifica di questo computer.
     --key-dir <cartella>             Cartella in cui hai eseguito init (default: quella corrente).
     --html                           Anche il report HTML.
     --fail-on, --json, --no-report, --no-color   Come per scan.
 
 Licenza:
-  npx vibewarden activate <chiave>   Attiva Pro su questo computer.
-  npx vibewarden license             Mostra lo stato della licenza.
-  npx vibewarden deactivate          Libera l'attivazione (per usarla su un altro computer).
+  vibewarden activate <chiave>   Attiva Pro su questo computer.
+  vibewarden license             Mostra lo stato della licenza.
+  vibewarden deactivate          Libera l'attivazione (per usarla su un altro computer).
   In CI: imposta la variabile VIBEWARDEN_LICENSE (come secret).
 
 Hook pre-commit:
-  npx vibewarden install-hook [cartella]     Blocca i commit che contengono segreti o file .env.
-  npx vibewarden uninstall-hook [cartella]   Toglie l'hook (il resto di un hook esistente resta).
+  vibewarden install-hook [cartella]     Blocca i commit che contengono segreti o file .env.
+  vibewarden uninstall-hook [cartella]   Toglie l'hook (il resto di un hook esistente resta).
 
 Altro:
   --version             Mostra la versione.
@@ -141,7 +141,7 @@ async function initCommand(args: string[]): Promise<number> {
   ];
   for (const f of r.publishedFiles) lines.push(`File già creato per te: ${f} (fai il deploy del sito).`);
   if (r.gitignoreUpdated) lines.push('Aggiunto .vibewarden/ a .gitignore.');
-  lines.push('Poi esegui: npx vibewarden scan-url https://<tuo-sito>');
+  lines.push('Poi esegui: npx github:barinaalessandro498-alt/vibewarden scan-url https://<tuo-sito>');
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;
 }

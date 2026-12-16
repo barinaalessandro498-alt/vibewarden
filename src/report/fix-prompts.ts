@@ -173,7 +173,7 @@ export function renderFixPrompts(result: ScanResult, version: string): string {
     '',
     '1. Apri il progetto in Claude Code o Cursor.',
     '2. Copia un prompt alla volta (il contenuto del riquadro) e incollalo nella chat.',
-    '3. Controlla le modifiche proposte prima di accettarle, poi esegui di nuovo `npx vibewarden scan`.',
+    '3. Controlla le modifiche proposte prima di accettarle, poi esegui di nuovo `npx github:barinaalessandro498-alt/vibewarden scan`.',
     '',
     '> Nessun prompt contiene i tuoi segreti: compaiono solo anteprime mascherate.',
     '',

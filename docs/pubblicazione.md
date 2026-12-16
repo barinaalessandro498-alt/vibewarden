@@ -4,6 +4,8 @@ Questa guida porta VibeWarden da `C:\dev\vibewarden` a un prodotto pubblicato: p
 
 **Costi ricorrenti: zero.** npm, GitHub (repository pubblico), Cloudflare Pages (sottodominio `pages.dev`) e Lemon Squeezy non hanno canoni. Lemon Squeezy trattiene una commissione solo sulle vendite.
 
+> **Aggiornamento 16/12/2026: distribuzione da GitHub.** L'account npm che ha pubblicato la 0.1.0 non è accessibile, quindi dalla 0.1.1 VibeWarden si installa direttamente da GitHub: `npx github:barinaalessandro498-alt/vibewarden scan` (o `#vX.Y.Z` per una versione precisa). Per pubblicare una versione basta il tag `vX.Y.Z` sul repository: lo script `prepare` compila il pacchetto sul computer di chi lo installa. Il workflow `publish.yml` verso npm fallirà finché non si configura un account npm: è normale. Le sezioni 4 e 7 restano valide se un giorno torni su npm.
+
 ---
 
 ## 0. Prima di iniziare
@@ -52,7 +54,7 @@ In qualsiasi momento `npm run check:release` ti dice cosa manca. Anche `npm publ
    git push -u origin main
    ```
 
-3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.1.0` nella GitHub Action.
+3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.1.1` nella GitHub Action.
 
    ```powershell
    git tag v0.1.0
@@ -90,7 +92,7 @@ claude plugin validate C:\dev\vibewarden\plugin
    npm publish
    ```
 
-4. Verifica da un'altra cartella: `npx vibewarden@0.1.0 --version`.
+4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.1.1 --version`.
 
 Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel frattempo è stato preso, scegli un altro nome e cambialo in `package.json`, nel README e nelle skill del plugin.
 

@@ -15,7 +15,7 @@ Se è vuota, usa la cartella principale del progetto aperto.
 Usa il primo comando che funziona:
 
 1. Se `vibewarden --version` risponde: `vibewarden scan "<cartella>" --fail-on nessuna --no-color`
-2. Altrimenti: `npx --yes vibewarden@0.1.0 scan "<cartella>" --fail-on nessuna --no-color`
+2. Altrimenti: `npx --yes github:barinaalessandro498-alt/vibewarden#v0.1.1 scan "<cartella>" --fail-on nessuna --no-color`
 
 La scansione gira tutta in locale. L'unica chiamata di rete è a OSV.dev, con solo nomi e versioni dei pacchetti. Se l'utente non vuole connessioni di rete, aggiungi `--offline`.
 

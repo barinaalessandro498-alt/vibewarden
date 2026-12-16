@@ -26,7 +26,7 @@ inputs:
     default: 'true'
   version:
     description: Versione del pacchetto npm vibewarden da eseguire.
-    default: '0.1.0'
+    default: '0.1.1'
 
 outputs:
   exit-code:
@@ -65,7 +65,7 @@ runs:
         args=(scan "$VW_PATH" --fail-on "$VW_FAIL_ON" --no-color --no-prompts --report "$RUNNER_TEMP/vibewarden-report.json")
         if [ -n "$VIBEWARDEN_LICENSE" ] && [ "$VW_SARIF" = "true" ]; then args+=(--sarif-file "$sarif_file"); fi
         if [ -n "$VIBEWARDEN_LICENSE" ] && [ "$VW_PR_COMMENT" = "true" ]; then args+=(--pr-comment); fi
-        npx --yes "vibewarden@$VW_VERSION" "${args[@]}"
+        npx --yes "github:barinaalessandro498-alt/vibewarden#v$VW_VERSION" "${args[@]}"
         code=$?
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         if [ -f "$sarif_file" ]; then echo "sarif=$sarif_file" >> "$GITHUB_OUTPUT"; fi

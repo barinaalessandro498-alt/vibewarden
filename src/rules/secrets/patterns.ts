@@ -108,5 +108,7 @@ const PLACEHOLDER =
 export function looksLikePlaceholder(value: string): boolean {
   if (PLACEHOLDER.test(value)) return true;
   const body = stripKnownPrefix(value);
-  return body.length >= 16 && entropy(body) < 3;
+  // Sui corpi corti (le access key AWS ne hanno 16) una chiave casuale vera scende sotto 3 circa una volta su 280:
+  // lì la soglia è 2,5, che scarta comunque "AAAA…", "ABAB…" e "1111222233334444".
+  return body.length >= 16 && entropy(body) < (body.length < 24 ? 2.5 : 3);
 }

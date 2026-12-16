@@ -34,6 +34,11 @@ describe('segreti: veri positivi', () => {
     expect(findSecretsInLine(json)[0]?.ruleId).toBe('SEC008');
   });
 
+  it('access key AWS casuale ma con entropia bassa (≈2,66): resta un segreto', () => {
+    const hits = findSecretsInLine(`accessKeyId: '${'AKIA'}QZ7KQZ7MQZ7KQM4W',`);
+    expect(hits.map((h) => h.ruleId)).toEqual(['SEC006']);
+  });
+
   it('più segreti sulla stessa riga', () => {
     const hits = findSecretsInLine(`a="${fake.anthropic()}" b="${fake.github()}"`);
     expect(hits.map((h) => h.ruleId).sort()).toEqual(['SEC001', 'SEC007']);
@@ -46,6 +51,7 @@ describe('segreti: falsi positivi', () => {
     ['your-key-here', 'ANTHROPIC_API_KEY=your-key-here'],
     ['chiave di esempio AWS', `${'AKIA'}${'IOSFODNN7'}${'EXAMPLE'}`],
     ['valore a bassa entropia', `sk_live_${'ab'.repeat(12)}`],
+    ['access key AWS ripetitiva', `${'AKIA'}${'ABCD'.repeat(4)}`],
     ['anon key di Supabase (pubblica per design)', fake.anon()],
     ['intestazione PEM senza corpo', `const tpl = '${PEM_HEADER}' + body;`],
     ['puntini di sospensione', 'sk-ant-api03-...'],

@@ -17,7 +17,7 @@ function hookBlock(version: string): string {
     'elif [ -f node_modules/.bin/vibewarden ]; then',
     '  node_modules/.bin/vibewarden scan --staged',
     'else',
-    `  npx --yes vibewarden@${version} scan --staged`,
+    `  npx --yes github:barinaalessandro498-alt/vibewarden#v${version} scan --staged`,
     'fi',
     'vibewarden_status=$?',
     '# 3 = segreti trovati: blocca il commit. Altri errori (es. npx offline) non bloccano:',
@@ -41,7 +41,7 @@ function manualInstructions(reason: string, version: string): string {
     `${reason} Per sicurezza non modifico nulla.`,
     'Aggiungi questa riga al tuo hook pre-commit (con husky: il file .husky/pre-commit):',
     '',
-    `  npx --yes vibewarden@${version} scan --staged`,
+    `  npx --yes github:barinaalessandro498-alt/vibewarden#v${version} scan --staged`,
     '',
   ].join('\n');
 }

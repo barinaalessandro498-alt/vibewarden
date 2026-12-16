@@ -19,7 +19,7 @@ if (actionDefault !== version) problems.push(`action.yml: versione di default ${
 
 const DOCS = ['plugin/skills/scan/SKILL.md', 'README.md', 'plugin/README.md', 'docs/github-action.md', 'docs/pubblicazione.md', 'site/public/index.html'];
 for (const rel of DOCS) {
-  for (const m of read(rel).matchAll(/vibewarden@v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/g)) {
+  for (const m of read(rel).matchAll(/vibewarden[@#]v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/g)) {
     if (m[1] !== version) problems.push(`${rel}: "${m[0]}" invece della versione ${version}`);
   }
 }

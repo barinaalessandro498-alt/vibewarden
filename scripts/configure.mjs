@@ -121,7 +121,7 @@ if (version !== undefined) {
   edit('.claude-plugin/marketplace.json', (t) => t.replace(/("version": ")[^"]+(")/, `$1${version}$2`));
   edit('action.yml', (t) => t.replace(/(version:\n\s+description: [^\n]+\n\s+default: ')[^']+(')/, `$1${version}$2`));
   for (const rel of ['plugin/skills/scan/SKILL.md', ...DOCS]) {
-    edit(rel, (t) => t.replace(/vibewarden@v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?/g, (m) => (m.includes('@v') ? `vibewarden@v${version}` : `vibewarden@${version}`)).replace(/(\| `version` \| `)[^`]+(`)/, `$1${version}$2`));
+    edit(rel, (t) => t.replace(/vibewarden[@#]v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?/g, (m) => (m.includes('#') ? `vibewarden#v${version}` : m.includes('@v') ? `vibewarden@v${version}` : `vibewarden@${version}`)).replace(/(\| `version` \| `)[^`]+(`)/, `$1${version}$2`));
   }
 }
 
