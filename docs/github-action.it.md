@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21 # serve al controllo degli ultimi 20 commit
-      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
         with:
           lang: it
 ```
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
         with:
           lang: it
           upload-sarif: 'true'
@@ -65,11 +65,12 @@ jobs:
 | `upload-sarif` | `false` | Carica i risultati in Code Scanning |
 | `pr-comment` | `false` | Commento riassuntivo sulla PR |
 | `lang` | `en` | Lingua del commento e dei messaggi (`en` o `it`) |
-| `version` | `0.3.0` | Versione di VibeWarden da eseguire (un tag di questo repository) |
+| `version` | `0.4.0` | Versione di VibeWarden da eseguire (un tag di questo repository) |
 
 ## Da sapere
 
 - **Repository privati:** il caricamento in Code Scanning richiede GitHub Code Security (servizio GitHub a pagamento). Senza, quel passaggio fallisce senza bloccare il job e il commento sulla PR funziona comunque.
 - **PR da fork:** GitHub dà loro un token in sola lettura, quindi la scansione gira ma senza commento.
 - **Cosa compare nel commento:** solo titoli e posizioni dei problemi. Estratti e anteprime dei segreti non vengono pubblicati, perché nei repository pubblici il commento è visibile a tutti.
+- **Licenza:** nei repository di un'azienda, o di lavori fatti per dei clienti, la Action conta come uso commerciale e richiede una licenza Pro. Vedi [LICENSING.it.md](../LICENSING.it.md).
 - **Rete:** dal runner partono solo le richieste a GitHub (per scaricare VibeWarden e pubblicare il commento) e a OSV.dev (nomi e versioni dei pacchetti).

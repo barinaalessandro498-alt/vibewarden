@@ -1,8 +1,8 @@
 {
   "name": "vibewarden",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Finds security problems in apps built with AI. Everything runs locally: your code never leaves your computer.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://vibewarden.pages.dev",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
     "dist",
     "templates",
     "LICENSE",
+    "LICENSING.md",
     "README.md"
   ],
   "engines": {

@@ -16,11 +16,7 @@ Da sapere prima di vendere:
 
 - **Età.** Lemon Squeezy, come tutti i servizi di pagamento, richiede che il titolare del negozio sia **maggiorenne**. Se hai meno di 18 anni il negozio va intestato a un genitore o tutore.
 - **Tasse.** Lemon Squeezy fa da rivenditore (*merchant of record*): incassa e versa l'IVA al posto tuo nei vari paesi. Quello che ricevi è comunque un tuo reddito da dichiarare. Chiedi a un commercialista come inquadrarlo (per esempio come prestazione occasionale) prima delle prime vendite.
-- **Licenza del codice Pro.** Il repository è tutto MIT, quindi anche `src/pro/` può essere copiato legalmente. Hai accettato che Pro sia aggirabile, ma la licenza è una questione diversa. Le opzioni sono:
-  - lasciare tutto MIT, la scelta più semplice e coerente con l'open source;
-  - mettere `src/pro/` sotto una licenza diversa (per esempio "source-available", visibile ma non riutilizzabile).
-
-  Per la seconda strada fatti consigliare, perché scrivere una licenza è un testo legale. Decidi prima della prima pubblicazione.
+- **Licenza.** Dalla 0.4.0 il codice è sotto PolyForm Noncommercial 1.0.0 (file `LICENSE`, spiegata in `LICENSING.it.md`): gratis per uso personale e non commerciale, mentre l'uso commerciale richiede Pro. Le versioni fino alla 0.3.0 restano MIT. Quando apri il negozio su Lemon Squeezy, nella descrizione del prodotto scrivi che Pro include la licenza per uso commerciale.
 
 ## 1. Controlla che tutto funzioni
 
@@ -54,7 +50,7 @@ In qualsiasi momento `npm run check:release` ti dice cosa manca. Anche `npm publ
    git push -u origin main
    ```
 
-3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.3.0` nella GitHub Action.
+3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.4.0` nella GitHub Action.
 
    ```powershell
    git tag v0.1.0
@@ -92,7 +88,7 @@ claude plugin validate C:\dev\vibewarden\plugin
    npm publish
    ```
 
-4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.3.0 --version`.
+4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.4.0 --version`.
 
 Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel frattempo è stato preso, scegli un altro nome e cambialo in `package.json`, nel README e nelle skill del plugin.
 

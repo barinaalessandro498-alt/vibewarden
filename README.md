@@ -12,7 +12,7 @@ npx github:barinaalessandro498-alt/vibewarden scan
 
 > **Your code never leaves your computer.** No servers, no account, no telemetry. The only network call goes to [OSV.dev](https://osv.dev), with just package names and versions, and `--offline` turns it off.
 
-**Everything is free**: all 50 checks, HTML and SARIF reports, pull request comments, the check of your published site. [Pro](#free-and-pro) is for freelancers and agencies who hand reports to their clients.
+**Every feature is free for personal and non-commercial use**: all 50 checks, HTML and SARIF reports, pull request comments, the check of your published site. Using it at work, in a company or for clients needs [Pro](#free-and-pro).
 
 ---
 
@@ -37,7 +37,7 @@ npx github:barinaalessandro498-alt/vibewarden scan
 ## What you see
 
 ```text
-VibeWarden 0.3.0 · project "bookit" · 32 files scanned in 0.5 s
+VibeWarden 0.4.0 · project "bookit" · 32 files scanned in 0.5 s
 
 Score: 11/100 ██░░░░░░░░░░░░░░░░░░ at risk
 
@@ -158,7 +158,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
 ```
 
 The job fails if it finds serious problems. It can also upload the results to **GitHub Code Scanning** and post a **summary comment on the pull request**, for free. The comment holds only titles and locations, never excerpts or secret previews. All the details are in [docs/github-action.md](docs/github-action.md).
@@ -181,11 +181,13 @@ The rules, written in the code and impossible to switch off:
 
 ## Free and Pro
 
-Every check and every report is free, with no limits. Pro is for those who **deliver apps to clients** and want a report to hand over.
+Every check and every report is free for personal and non-commercial use, with no limits. Pro is the licence for **commercial use** (at work, in a company, for clients) and adds a branded report to hand over.
 
 | | Free | Pro |
 |---|:---:|:---:|
 | All 50 checks (code, Supabase, Firebase, dependencies, published site) | ✅ | ✅ |
+| Personal projects, study, hobby, non-profits, schools | ✅ | ✅ |
+| **Commercial use**: at work, in a company, for paying clients | | ✅ |
 | Terminal, JSON, HTML and SARIF reports, `fix-prompts.md` | ✅ | ✅ |
 | Claude Code plugin, pre-commit hook, GitHub Action, PR comments | ✅ | ✅ |
 | HTML report with **your brand** (name and logo) and **your client's name**, without VibeWarden's mark, ready to print as PDF | | ✅ |
@@ -195,7 +197,7 @@ Every check and every report is free, with no limits. Pro is for those who **del
 npx github:barinaalessandro498-alt/vibewarden scan --html --brand "Rossi Studio" --brand-logo logo.png --client "Pizzeria Mario"
 ```
 
-The code is open source under the MIT licence. Pro is activated with a licence key (`vibewarden activate <key>`), checked with Lemon Squeezy and then valid **offline for 30 days**.
+The code is public but not open source: see [Licence](#licence). Pro is activated with a licence key (`vibewarden activate <key>`), checked with Lemon Squeezy and then valid **offline for 30 days**.
 
 ## Command reference
 
@@ -272,4 +274,4 @@ The tests contain no real secret, not even one in a recognisable format: the fak
 
 ## Licence
 
-[MIT](LICENSE).
+VibeWarden is source-available under the [PolyForm Noncommercial 1.0.0](LICENSE) licence: free for personal and non-commercial use, while commercial use needs a Pro licence. [LICENSING.md](LICENSING.md) explains it in plain words. Versions up to 0.3.0 were released under MIT and stay MIT.

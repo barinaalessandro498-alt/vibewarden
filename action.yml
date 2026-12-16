@@ -29,7 +29,7 @@ inputs:
     default: ''
   version:
     description: VibeWarden version to run (a tag of this repository).
-    default: '0.3.0'
+    default: '0.4.0'
 
 outputs:
   exit-code:

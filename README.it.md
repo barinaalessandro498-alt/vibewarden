@@ -12,7 +12,7 @@ npx github:barinaalessandro498-alt/vibewarden scan --lang it
 
 > **Il tuo codice non lascia mai il tuo computer.** Niente server, niente account, niente telemetria. L'unica chiamata di rete va a [OSV.dev](https://osv.dev), con solo nomi e versioni dei pacchetti, e si spegne con `--offline`.
 
-**Tutto è gratuito**: i 50 controlli, i report HTML e SARIF, i commenti sulle pull request, il controllo del sito pubblicato. [Pro](#free-e-pro) è per freelance e agenzie che consegnano i report ai loro clienti.
+**Ogni funzione è gratuita per uso personale e non commerciale**: i 50 controlli, i report HTML e SARIF, i commenti sulle pull request, il controllo del sito pubblicato. Per usarlo al lavoro, in un'azienda o per dei clienti serve [Pro](#free-e-pro).
 
 I messaggi seguono la lingua del computer: se è in italiano VibeWarden parla italiano da solo, altrimenti usa `--lang it`.
 
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
         with:
           lang: it
 ```
@@ -103,10 +103,12 @@ Solo siti tuoi (verificati con un file che solo il tuo computer può generare), 
 
 ## Free e Pro
 
-Tutti i controlli e tutti i report sono gratuiti, senza limiti. Pro è per chi **consegna app ai clienti** e vuole un report da dare in mano.
+Tutti i controlli e tutti i report sono gratuiti per uso personale e non commerciale, senza limiti. Pro è la licenza per l'**uso commerciale** (al lavoro, in azienda, per i clienti) e aggiunge un report con il tuo marchio da consegnare.
 
 | | Free | Pro |
 |---|:---:|:---:|
+| Progetti personali, studio, hobby, associazioni no profit, scuole | ✅ | ✅ |
+| **Uso commerciale**: al lavoro, in azienda, per clienti paganti | | ✅ |
 | Tutti i 50 controlli (codice, Supabase, Firebase, dipendenze, sito pubblicato) | ✅ | ✅ |
 | Report nel terminale, JSON, HTML e SARIF, `fix-prompts.md` | ✅ | ✅ |
 | Plugin per Claude Code, hook pre-commit, GitHub Action, commenti sulle PR | ✅ | ✅ |
@@ -117,7 +119,7 @@ Tutti i controlli e tutti i report sono gratuiti, senza limiti. Pro è per chi *
 npx github:barinaalessandro498-alt/vibewarden scan --html --brand "Studio Rossi" --brand-logo logo.png --client "Pizzeria Mario" --lang it
 ```
 
-Il codice è open source con licenza MIT. Pro si attiva con una chiave di licenza (`vibewarden activate <chiave>`), verificata con Lemon Squeezy e poi valida **offline per 30 giorni**.
+Il codice è pubblico ma non open source: vedi [Licenza](#licenza). Pro si attiva con una chiave di licenza (`vibewarden activate <chiave>`), verificata con Lemon Squeezy e poi valida **offline per 30 giorni**.
 
 ## Riferimento dei comandi
 
@@ -141,4 +143,4 @@ Le uniche chiamate di rete: api.osv.dev (nomi e versioni dei pacchetti, si spegn
 
 ## Licenza
 
-[MIT](LICENSE).
+VibeWarden è source-available con licenza [PolyForm Noncommercial 1.0.0](LICENSE): gratuito per uso personale e non commerciale, mentre l'uso commerciale richiede una licenza Pro. [LICENSING.it.md](LICENSING.it.md) la spiega in parole semplici. Le versioni fino alla 0.3.0 sono uscite con licenza MIT e restano MIT.

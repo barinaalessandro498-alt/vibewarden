@@ -70,7 +70,7 @@ Passive check of your published site:
     --html                           Also the HTML report.
     --fail-on, --json, --no-report, --no-color   Same as scan.
 
-Pro (for freelancers and agencies, needs a licence):
+Pro (commercial use: at work, in a company, for clients; needs a licence):
   --brand <name>        HTML report with your name or your agency's, instead of VibeWarden's.
   --brand-logo <file>   Your logo in the report (PNG, JPG or SVG, up to 200 KB).
   --client <name>       Client the report is prepared for.
@@ -125,7 +125,7 @@ Controllo passivo del tuo sito pubblicato:
     --html                           Anche il report HTML.
     --fail-on, --json, --no-report, --no-color   Come per scan.
 
-Pro (per freelance e agenzie, richiede una licenza):
+Pro (uso commerciale: al lavoro, in azienda, per i clienti; richiede una licenza):
   --brand <nome>        Report HTML con il tuo nome o quello della tua agenzia, al posto di VibeWarden.
   --brand-logo <file>   Il tuo logo nel report (PNG, JPG o SVG, al massimo 200 KB).
   --client <nome>       Cliente per cui è preparato il report.
@@ -464,8 +464,8 @@ async function scanCommand(args: string[]): Promise<number> {
         proHint:
           wantsHtml && !brand && !askedBrand
             ? tr(
-                `Building apps for clients? With Pro the HTML report carries your brand and your client's name: ${HOMEPAGE}/#pricing`,
-                `Fai app per dei clienti? Con Pro il report HTML porta il tuo marchio e il nome del cliente: ${HOMEPAGE}/it/#prezzi`,
+                `Using VibeWarden at work or for clients? That needs Pro, which also puts your brand and your client's name on the report: ${HOMEPAGE}/#pricing`,
+                `Usi VibeWarden al lavoro o per dei clienti? Serve Pro, che mette anche il tuo marchio e il nome del cliente nel report: ${HOMEPAGE}/it/#prezzi`,
               )
             : undefined,
       }),
