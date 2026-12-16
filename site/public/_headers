@@ -8,5 +8,9 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
 
+# I PDF della guida: senza CSP, che bloccherebbe il visualizzatore PDF del browser.
+/*.pdf
+  ! Content-Security-Policy
+
 /.well-known/vibewarden.txt
   Content-Type: text/plain; charset=utf-8

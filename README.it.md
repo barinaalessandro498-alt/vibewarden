@@ -16,6 +16,8 @@ npx github:barinaalessandro498-alt/vibewarden scan --lang it
 
 I messaggi seguono la lingua del computer: se è in italiano VibeWarden parla italiano da solo, altrimenti usa `--lang it`.
 
+**Prima volta?** Leggi la [guida completa (PDF)](https://vibewarden.pages.dev/it/guida-vibewarden.pdf): prima scansione, correzione con l'AI, hook pre-commit, GitHub Action, controllo del sito e Pro.
+
 ## Cosa controlla
 
 | Area | Esempi | Regole |

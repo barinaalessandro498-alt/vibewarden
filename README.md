@@ -72,6 +72,8 @@ Every scan also produces:
 
 Add them to your `.gitignore`.
 
+**New to VibeWarden?** Read the [complete guide (PDF)](https://vibewarden.pages.dev/vibewarden-guide.pdf): first scan, fixing with AI, pre-commit hook, GitHub Action, site check and Pro.
+
 ## What it checks
 
 | Area | Examples | Rules |
