@@ -12,14 +12,16 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Regole che la demo deve far scattare (scansione offline, senza licenza). */
+/** Regole che la demo deve far scattare (scansione offline). Dalla 0.3.0 sono tutte gratuite. */
 export const EXPECTED_FREE = [
   'SEC001', 'SEC002', 'SEC003', 'SEC004', 'SEC005', 'SEC006', 'SEC007', 'SEC008', 'SEC009', 'SEC010', 'SEC011', 'SEC015', 'SEC020',
   'ENV001', 'ENV002', 'DBG001', 'DBG002', 'DBG003', 'COR002', 'COR003', 'DEP002',
   'SUP001', 'SUP002', 'SUP003', 'FIR001', 'API001', 'API002',
 ];
-/** In più, con licenza Pro. */
-export const EXPECTED_PRO = ['SUP101', 'SUP102', 'SUP103', 'SUP104', 'FIR101', 'FIR102', 'FIR103'];
+/** I 7 controlli avanzati Supabase/Firebase: erano di Pro fino alla 0.2.0, ora sono per tutti. */
+export const EXPECTED_ADVANCED = ['SUP101', 'SUP102', 'SUP103', 'SUP104', 'FIR101', 'FIR102', 'FIR103'];
+/** Pro non aggiunge controlli: solo il marchio nel report. */
+export const EXPECTED_PRO = [];
 /** File scritti apposta in modo corretto: non devono produrre nessun finding (falsi positivi). */
 export const SAFE_FILES = [
   '.env.example',

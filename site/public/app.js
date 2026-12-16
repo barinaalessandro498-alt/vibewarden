@@ -1,4 +1,7 @@
 // Unico script del sito: copia del comando, riavvio della demo, anno nel footer. Nessun tracciamento.
+// I testi seguono la lingua della pagina (<html lang="en"> o "it").
+const IT = document.documentElement.lang === 'it';
+const t = (en, it) => (IT ? it : en);
 document.addEventListener('click', (event) => {
   const copy = event.target.closest('[data-copy]');
   if (copy) {
@@ -8,7 +11,7 @@ document.addEventListener('click', (event) => {
       copy.textContent = label;
       setTimeout(() => { copy.textContent = original; }, 2000);
     };
-    navigator.clipboard?.writeText(text).then(() => done('Copiato'), () => done('Premi Ctrl+C'));
+    navigator.clipboard?.writeText(text).then(() => done(t('Copied', 'Copiato')), () => done(t('Press Ctrl+C', 'Premi Ctrl+C')));
   }
   if (event.target.closest('#replay')) {
     const terminal = document.getElementById('terminal');
@@ -27,7 +30,7 @@ document.addEventListener('submit', (event) => {
   const status = form.querySelector('[data-waitlist-status]');
   const email = input.value.trim();
   if (!email || !input.checkValidity()) {
-    status.textContent = 'Inserisci un indirizzo email valido.';
+    status.textContent = t('Enter a valid email address.', 'Inserisci un indirizzo email valido.');
     input.focus();
     return;
   }
@@ -36,13 +39,15 @@ document.addEventListener('submit', (event) => {
     const target = new URL(url);
     target.searchParams.set('email', email);
     window.open(target.href, '_blank', 'noopener');
-    status.textContent = 'Si è aperto il modulo di iscrizione in una nuova scheda.';
+    status.textContent = t('The sign-up form opened in a new tab.', 'Si è aperto il modulo di iscrizione in una nuova scheda.');
     return;
   }
-  const subject = encodeURIComponent('Avvisami quando esce VibeWarden Pro');
-  const body = encodeURIComponent(`Ciao, avvisatemi quando VibeWarden Pro sarà disponibile.\nLa mia email: ${email}`);
+  const subject = encodeURIComponent(t('Let me know when VibeWarden Pro is out', 'Avvisami quando esce VibeWarden Pro'));
+  const body = encodeURIComponent(
+    t(`Hi, please let me know when VibeWarden Pro is available.\nMy email: ${email}`, `Ciao, avvisatemi quando VibeWarden Pro sarà disponibile.\nLa mia email: ${email}`),
+  );
   window.location.href = `mailto:${form.dataset.waitlistEmail}?subject=${subject}&body=${body}`;
-  status.textContent = 'Si è aperto il tuo programma di posta: invia il messaggio per iscriverti.';
+  status.textContent = t('Your email app opened: send the message to sign up.', 'Si è aperto il tuo programma di posta: invia il messaggio per iscriverti.');
 });
 
 document.querySelectorAll('[data-year]').forEach((el) => {

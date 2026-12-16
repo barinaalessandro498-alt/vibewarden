@@ -1,11 +1,17 @@
 {
   "name": "vibewarden",
-  "version": "0.2.0",
-  "description": "Trova i problemi di sicurezza nelle app create con l'AI (segreti, .env, Supabase, Firebase, CORS, dipendenze vulnerabili, API senza login) e li corregge con te, uno alla volta. Tutto in locale.",
+  "version": "0.3.0",
+  "description": "Finds security problems in apps built with AI (secrets, .env, Supabase, Firebase, CORS, vulnerable dependencies, APIs without login) and fixes them with you, one at a time. Everything runs locally.",
   "author": {
     "name": "VibeWarden"
   },
   "homepage": "https://vibewarden.pages.dev",
   "license": "MIT",
-  "keywords": ["security", "secrets", "supabase", "firebase", "vibe-coding"]
+  "keywords": [
+    "security",
+    "secrets",
+    "supabase",
+    "firebase",
+    "vibe-coding"
+  ]
 }

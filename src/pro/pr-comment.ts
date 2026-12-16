@@ -1,5 +1,6 @@
+import { tr } from '../core/i18n.ts';
 import { readFileSync } from 'node:fs';
-import { SEVERITY_IT, type Severity } from '../core/types.ts';
+import { severityLabel, type Severity } from '../core/types.ts';
 import { asArray, isObject } from '../core/util.ts';
 import { countBySeverity } from '../report/json.ts';
 import type { ScanResult } from '../scan.ts';
@@ -17,31 +18,34 @@ const ICON: Record<Severity, string> = { critical: '🔴', high: '🟠', medium:
  */
 export function renderPrComment(result: ScanResult, version: string): string {
   const counts = countBySeverity(result.findings);
-  const verdict = result.score >= 80 ? 'buono' : result.score >= 50 ? 'da migliorare' : 'a rischio';
+  const verdict = result.score >= 80 ? tr('good', 'buono') : result.score >= 50 ? tr('needs work', 'da migliorare') : tr('at risk', 'a rischio');
   const lines = [
     MARKER,
     `## 🛡️ VibeWarden: ${result.score}/100 (${verdict})`,
     '',
-    `**${(Object.keys(counts) as Severity[]).map((s) => `${counts[s]} ${SEVERITY_IT[s]}`).join(' · ')}** su ${result.filesScanned} file analizzati.`,
+    `**${(Object.keys(counts) as Severity[]).map((s) => `${counts[s]} ${severityLabel(s)}`).join(' · ')}** ${tr(`in ${result.filesScanned} files scanned.`, `su ${result.filesScanned} file analizzati.`)}`,
     '',
   ];
   if (result.findings.length === 0) {
-    lines.push('Nessun problema trovato dai controlli eseguiti. ✅');
+    lines.push(tr('No problems found by the checks that ran. ✅', 'Nessun problema trovato dai controlli eseguiti. ✅'));
   } else {
-    lines.push('| Gravità | Problema | Dove |', '|---|---|---|');
+    lines.push(tr('| Severity | Problem | Where |', '| Gravità | Problema | Dove |'), '|---|---|---|');
     for (const f of result.findings.slice(0, MAX_ROWS)) {
       const where = `${f.file}${f.line ? `:${f.line}` : ''}`;
       lines.push(
-        `| ${ICON[f.severity]} ${SEVERITY_IT[f.severity]} | ${cell(f.title)}${f.needsReview ? ' _(da verificare)_' : ''} (\`${f.ruleId}\`) | \`${cell(where)}\` |`,
+        `| ${ICON[f.severity]} ${severityLabel(f.severity)} | ${cell(f.title)}${f.needsReview ? tr(' _(to verify)_', ' _(da verificare)_') : ''} (\`${f.ruleId}\`) | \`${cell(where)}\` |`,
       );
     }
-    if (result.findings.length > MAX_ROWS) lines.push('', `…e altri ${result.findings.length - MAX_ROWS} problemi.`);
+    if (result.findings.length > MAX_ROWS) lines.push('', tr(`…and ${result.findings.length - MAX_ROWS} more problems.`, `…e altri ${result.findings.length - MAX_ROWS} problemi.`));
     lines.push(
       '',
-      '> Per correggerli esegui `npx github:barinaalessandro498-alt/vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
+      tr(
+        '> To fix them run `npx github:barinaalessandro498-alt/vibewarden scan` on your computer: `fix-prompts.md` contains a prompt ready to paste into Claude Code or Cursor.',
+        '> Per correggerli esegui `npx github:barinaalessandro498-alt/vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
+      ),
     );
   }
-  lines.push('', `<sub>VibeWarden ${version} · la scansione è avvenuta nel runner di questo repository.</sub>`);
+  lines.push('', `<sub>VibeWarden ${version} · ${tr('the scan ran in this repository\'s runner.', 'la scansione è avvenuta nel runner di questo repository.')}</sub>`);
   return lines.join('\n');
 }
 
@@ -54,13 +58,13 @@ export interface PrCommentDeps {
 export async function postPrComment(body: string, deps: PrCommentDeps = {}): Promise<string> {
   const env = deps.env ?? process.env;
   const fetcher = deps.fetcher ?? fetch;
-  if (env.GITHUB_ACTIONS !== 'true') return 'Commento sulla PR saltato: funziona solo dentro GitHub Actions.';
+  if (env.GITHUB_ACTIONS !== 'true') return tr('Pull request comment skipped: it only works inside GitHub Actions.', 'Commento sulla PR saltato: funziona solo dentro GitHub Actions.');
   const token = env.GITHUB_TOKEN;
   const repo = env.GITHUB_REPOSITORY ?? '';
-  if (!token) throw new Error('GITHUB_TOKEN mancante');
-  if (!REPO.test(repo)) throw new Error('GITHUB_REPOSITORY non valido');
+  if (!token) throw new Error(tr('GITHUB_TOKEN missing', 'GITHUB_TOKEN mancante'));
+  if (!REPO.test(repo)) throw new Error(tr('invalid GITHUB_REPOSITORY', 'GITHUB_REPOSITORY non valido'));
   const number = pullRequestNumber(env.GITHUB_EVENT_PATH);
-  if (number === null) return 'Non è una pull request: nessun commento da pubblicare.';
+  if (number === null) return tr('Not a pull request: no comment to post.', 'Non è una pull request: nessun commento da pubblicare.');
 
   const api = (env.GITHUB_API_URL ?? 'https://api.github.com').replace(/\/+$/, '');
   const headers = {
@@ -73,8 +77,14 @@ export async function postPrComment(body: string, deps: PrCommentDeps = {}): Pro
   const request = async (url: string, init: RequestInit = {}): Promise<unknown> => {
     const res = await fetcher(url, { ...init, headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) {
-      const hint = res.status === 403 ? ' (servono i permessi "pull-requests: write"; le PR da fork hanno un token in sola lettura)' : '';
-      throw new Error(`GitHub ha risposto ${res.status}${hint}`);
+      const hint =
+        res.status === 403
+          ? tr(
+              ' (it needs the "pull-requests: write" permission; PRs from forks get a read-only token)',
+              ' (servono i permessi "pull-requests: write"; le PR da fork hanno un token in sola lettura)',
+            )
+          : '';
+      throw new Error(tr(`GitHub answered ${res.status}${hint}`, `GitHub ha risposto ${res.status}${hint}`));
     }
     return res.status === 204 ? null : res.json();
   };

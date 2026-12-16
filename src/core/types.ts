@@ -1,3 +1,5 @@
+import { getLang } from './i18n.ts';
+
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 
 export type Category =
@@ -25,6 +27,18 @@ export const SEVERITY_IT: Record<Severity, string> = {
   medium: 'media',
   low: 'bassa',
 };
+
+export const SEVERITY_EN: Record<Severity, string> = {
+  critical: 'critical',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+};
+
+/** Nome della gravità nella lingua attiva. */
+export function severityLabel(s: Severity): string {
+  return (getLang() === 'it' ? SEVERITY_IT : SEVERITY_EN)[s];
+}
 
 const BY_RANK: Severity[] = ['critical', 'high', 'medium', 'low'];
 

@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { makeFinding } from '../core/finding.ts';
@@ -18,13 +19,13 @@ export function checkEnvFiles(root: string, files: ScanFile[], hasGit: boolean):
     if (!file.isEnvFile) continue;
     if (hasGit) {
       if (file.tracked) {
-        findings.push(makeFinding('ENV001', { file: file.path, evidence: 'Il file è salvato nel repository git.' }));
+        findings.push(makeFinding('ENV001', { file: file.path, evidence: tr('The file is committed to the git repository.', 'Il file è salvato nel repository git.') }));
       } else if (file.exposed) {
-        findings.push(makeFinding('ENV002', { file: file.path, evidence: 'Il file non è escluso da .gitignore.' }));
+        findings.push(makeFinding('ENV002', { file: file.path, evidence: tr('The file is not excluded by .gitignore.', 'Il file non è escluso da .gitignore.') }));
       }
     } else if (!protectedByGitignore(path.posix.basename(file.path), ignoreRules)) {
       findings.push(
-        makeFinding('ENV002', { file: file.path, evidence: 'Nessuna regola in .gitignore esclude questo file.' }),
+        makeFinding('ENV002', { file: file.path, evidence: tr('No rule in .gitignore excludes this file.', 'Nessuna regola in .gitignore esclude questo file.') }),
       );
     }
   }

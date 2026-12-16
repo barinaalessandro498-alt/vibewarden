@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { entropy, stripKnownPrefix } from '../../core/mask.ts';
 
 export interface PatternContext {
@@ -172,14 +173,18 @@ export const SECRET_PATTERNS: SecretPattern[] = [
     // Solo se segue davvero il corpo della chiave: un'intestazione da sola (es. in un template) non basta.
     classify: (_value, ctx) => (PEM_BODY.test(ctx.rest) || PEM_BODY.test(ctx.nextLine) ? 'SEC008' : null),
     mask: () => '-----BEGIN … PRIVATE KEY-----',
-    describe: (_value, ctx) => (/"private_key"\s{0,5}:/.test(ctx.before) ? 'Chiave privata di un service account Google/Firebase' : 'Chiave privata'),
+    describe: (_value, ctx) =>
+      /"private_key"\s{0,5}:/.test(ctx.before)
+        ? tr('Private key of a Google/Firebase service account', 'Chiave privata di un service account Google/Firebase')
+        : tr('Private key', 'Chiave privata'),
     fingerprintSource: (value, ctx) => `${value}${ctx.rest}${ctx.nextLine}`.slice(0, 200),
     skipPlaceholderCheck: true,
   },
   ...SERVICE_PATTERNS,
   {
-    type: 'Password nell\'indirizzo del database',
+    type: 'Database password',
     ruleId: 'SEC011',
+    describe: () => tr('Password in the database connection string', 'Password nell\'indirizzo del database'),
     regex: DB_URL,
     classify: (value) => (dbUrlHasRealPassword(value) ? 'SEC011' : null),
     mask: maskDbUrl,

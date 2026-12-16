@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { makeFinding } from '../../core/finding.ts';
 import { computeScore } from '../../core/score.ts';
 import type { Finding, ScanWarning } from '../../core/types.ts';
@@ -40,12 +41,12 @@ export function parseTarget(input: string, allowHttp = false): URL {
   try {
     url = new URL(withScheme);
   } catch {
-    throw new SiteVerificationError(`Indirizzo non valido: ${input}`);
+    throw new SiteVerificationError(tr(`Invalid address: ${input}`, `Indirizzo non valido: ${input}`));
   }
   if (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) {
-    throw new SiteVerificationError('Indica un indirizzo https:// (i controlli passivi richiedono HTTPS).');
+    throw new SiteVerificationError(tr('Give an https:// address (the passive checks need HTTPS).', 'Indica un indirizzo https:// (i controlli passivi richiedono HTTPS).'));
   }
-  if (url.username || url.password) throw new SiteVerificationError('L\'indirizzo non deve contenere credenziali.');
+  if (url.username || url.password) throw new SiteVerificationError(tr('The address must not contain credentials.', 'L\'indirizzo non deve contenere credenziali.'));
   url.hash = '';
   return url;
 }
@@ -72,19 +73,26 @@ export async function runUrlScan(opts: UrlScanOptions): Promise<ScanResult> {
   const warnings: ScanWarning[] = [];
 
   try {
-    progress(`Verifica della proprietà di ${target.hostname}…`);
+    progress(tr(`Verifying ownership of ${target.hostname}…`, `Verifica della proprietà di ${target.hostname}…`));
     const proof = await client.get(at(WELL_KNOWN_PATH));
     if (proof.status !== 200 || proof.redirectedOffHost || !proof.body.toString('utf8').includes(verificationLine(opts.siteKey))) {
       throw new SiteVerificationError(
-        `${target.origin}${WELL_KNOWN_PATH} non contiene il codice di verifica di questo computer ` +
-          `(risposta ${proof.status}). Esegui "vibewarden init" nella cartella del progetto, pubblica il file e riprova.`,
+        tr(
+          `${target.origin}${WELL_KNOWN_PATH} does not contain this computer's verification code (response ${proof.status}). Run "vibewarden init" in the project folder, publish the file and try again.`,
+          `${target.origin}${WELL_KNOWN_PATH} non contiene il codice di verifica di questo computer (risposta ${proof.status}). Esegui "vibewarden init" nella cartella del progetto, pubblica il file e riprova.`,
+        ),
       );
     }
-    progress(`Proprietà verificata. Controllo passivo in corso (al massimo ${MAX_REQUESTS} richieste, una al secondo)…`);
+    progress(
+      tr(
+        `Ownership verified. Passive check in progress (at most ${MAX_REQUESTS} requests, one per second)…`,
+        `Proprietà verificata. Controllo passivo in corso (al massimo ${MAX_REQUESTS} richieste, una al secondo)…`,
+      ),
+    );
 
     const home = await client.get(target);
     if (home.redirectedOffHost) {
-      warnings.push({ code: 'off-host-redirect', message: 'La pagina reindirizza a un altro dominio: controlli limitati.' });
+      warnings.push({ code: 'off-host-redirect', message: tr('The page redirects to another domain: limited checks.', 'La pagina reindirizza a un altro dominio: controlli limitati.') });
     } else {
       findings.push(...checkHeaders(home), ...checkCookies(home));
     }
@@ -100,7 +108,7 @@ export async function runUrlScan(opts: UrlScanOptions): Promise<ScanResult> {
       findings.push(...checkBundle(bundle));
       const map = sourceMapOf(bundle, target.hostname);
       if (map === 'inline') {
-        findings.push(webFinding('WEB005', bundle.url, 'Source map incorporata nel file JavaScript.'));
+        findings.push(webFinding('WEB005', bundle.url, tr('Source map embedded in the JavaScript file.', 'Source map incorporata nel file JavaScript.')));
       } else if (map) {
         const res = await client.get(map);
         if (res.status === 200 && /"mappings"\s*:/.test(res.body.toString('utf8', 0, 20_000))) {
@@ -111,11 +119,11 @@ export async function runUrlScan(opts: UrlScanOptions): Promise<ScanResult> {
   } catch (err) {
     if (err instanceof TlsCertificateError) {
       findings.push(
-        webFinding('WEB030', target, `Errore del certificato: ${err.code}`, { tlsProblem: describeTlsError(err.code) }),
+        webFinding('WEB030', target, tr(`Certificate error: ${err.code}`, `Errore del certificato: ${err.code}`), { tlsProblem: describeTlsError(err.code) }),
       );
-      warnings.push({ code: 'tls-invalid', message: 'Certificato non valido: controlli interrotti per sicurezza.' });
+      warnings.push({ code: 'tls-invalid', message: tr('Invalid certificate: checks stopped for safety.', 'Certificato non valido: controlli interrotti per sicurezza.') });
     } else if (err instanceof BudgetExceededError) {
-      warnings.push({ code: 'budget', message: `Raggiunto il limite di ${MAX_REQUESTS} richieste: alcuni file non sono stati controllati.` });
+      warnings.push({ code: 'budget', message: tr(`Reached the limit of ${MAX_REQUESTS} requests: some files were not checked.`, `Raggiunto il limite di ${MAX_REQUESTS} richieste: alcuni file non sono stati controllati.`) });
     } else {
       throw err;
     }
@@ -156,7 +164,7 @@ const HEADER_RULES: Array<{ id: string; header: string; recommended: string; mis
   {
     id: 'WEB012',
     header: 'X-Frame-Options',
-    recommended: "DENY (oppure frame-ancestors 'none' nella CSP)",
+    recommended: "DENY (or frame-ancestors 'none' in the CSP)",
     missing: (r) => !r.headers['x-frame-options'] && !/frame-ancestors/i.test(String(r.headers['content-security-policy'] ?? '')),
   },
   {
@@ -175,7 +183,7 @@ const HEADER_RULES: Array<{ id: string; header: string; recommended: string; mis
 
 function checkHeaders(res: SafeResponse): Finding[] {
   return HEADER_RULES.filter((rule) => rule.missing(res)).map((rule) =>
-    webFinding(rule.id, res.url, `Intestazione ${rule.header} assente nella risposta.`, {
+    webFinding(rule.id, res.url, tr(`The ${rule.header} header is missing from the response.`, `Intestazione ${rule.header} assente nella risposta.`), {
       header: rule.header,
       recommended: rule.recommended,
     }),
@@ -212,8 +220,8 @@ function checkCertificate(res: SafeResponse, now: number): Finding[] {
     webFinding(
       'WEB031',
       new URL(res.url.origin),
-      `Il certificato scade il ${date}.`,
-      { tlsProblem: `scade il ${date} (tra ${Math.max(days, 0)} giorni)` },
+      tr(`The certificate expires on ${date}.`, `Il certificato scade il ${date}.`),
+      { tlsProblem: tr(`it expires on ${date} (in ${Math.max(days, 0)} days)`, `scade il ${date} (tra ${Math.max(days, 0)} giorni)`) },
       days < 14 ? 'high' : 'medium',
     ),
   ];
@@ -241,13 +249,13 @@ function checkSensitiveFile(p: string, res: SafeResponse): Finding[] {
     if (names.length === 0 || names.length < lines.length / 2) return [];
     const shown = names.slice(0, 8).join(', ') + (names.length > 8 ? '…' : '');
     return [
-      webFinding('WEB001', res.url, `Variabili esposte: ${shown} (valori non mostrati).`, {
-        envSummary: `${names.length} variabili (${shown})`,
+      webFinding('WEB001', res.url, tr(`Exposed variables: ${shown} (values not shown).`, `Variabili esposte: ${shown} (valori non mostrati).`), {
+        envSummary: tr(`${names.length} variables (${shown})`, `${names.length} variabili (${shown})`),
       }),
     ];
   }
   if (p === '/.git/config') {
-    return /^\s*\[core\]/m.test(text) ? [webFinding('WEB002', res.url, 'Il file di configurazione di git è scaricabile.')] : [];
+    return /^\s*\[core\]/m.test(text) ? [webFinding('WEB002', res.url, tr('The git configuration file can be downloaded.', 'Il file di configurazione di git è scaricabile.'))] : [];
   }
   let data: unknown;
   try {
@@ -258,7 +266,10 @@ function checkSensitiveFile(p: string, res: SafeResponse): Finding[] {
   const keys = sensitiveKeys(data, '', 0);
   const secrets = scanText(text);
   if (keys.length === 0 && secrets.length === 0) return [];
-  const evidence = keys.length > 0 ? `Campi sensibili: ${keys.slice(0, 8).join(', ')}.` : `Contiene ${secrets[0]?.type}.`;
+  const evidence =
+    keys.length > 0
+      ? tr(`Sensitive fields: ${keys.slice(0, 8).join(', ')}.`, `Campi sensibili: ${keys.slice(0, 8).join(', ')}.`)
+      : tr(`Contains ${secrets[0]?.type}.`, `Contiene ${secrets[0]?.type}.`);
   return [webFinding('WEB003', res.url, evidence, { fields: keys.slice(0, 8).join(', ') || (secrets[0]?.type ?? '') })];
 }
 
@@ -336,10 +347,10 @@ function sourceMapOf(bundle: SafeResponse, host: string): URL | 'inline' | null 
 }
 
 function describeTlsError(code: string): string {
-  if (code === 'CERT_HAS_EXPIRED') return 'è scaduto';
-  if (code === 'CERT_NOT_YET_VALID') return 'non è ancora valido';
-  if (code.includes('SELF_SIGNED')) return 'è autofirmato e i browser non lo riconoscono';
-  if (code.includes('ALTNAME')) return 'non corrisponde al nome del sito';
-  if (code.startsWith('UNABLE_TO')) return 'la catena di certificazione è incompleta';
-  return `non è valido (${code})`;
+  if (code === 'CERT_HAS_EXPIRED') return tr('it has expired', 'è scaduto');
+  if (code === 'CERT_NOT_YET_VALID') return tr('it is not valid yet', 'non è ancora valido');
+  if (code.includes('SELF_SIGNED')) return tr('it is self-signed and browsers do not recognise it', 'è autofirmato e i browser non lo riconoscono');
+  if (code.includes('ALTNAME')) return tr('it does not match the site name', 'non corrisponde al nome del sito');
+  if (code.startsWith('UNABLE_TO')) return tr('the certificate chain is incomplete', 'la catena di certificazione è incompleta');
+  return tr(`it is not valid (${code})`, `non è valido (${code})`);
 }

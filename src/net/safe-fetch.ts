@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
@@ -124,7 +125,7 @@ function guardedLookup(allowPrivate: boolean): LookupFunction {
       const bad = allowPrivate ? undefined : list.find((a) => isBlockedAddress(a.address));
       const first = list[0];
       if (bad || !first) {
-        callback(new NetworkPolicyError(`indirizzo di rete non consentito (${bad?.address ?? 'nessun indirizzo'})`));
+        callback(new NetworkPolicyError(tr(`network address not allowed (${bad?.address ?? 'no address'})`, `indirizzo di rete non consentito (${bad?.address ?? 'nessun indirizzo'})`)));
         return;
       }
       if (options.all) callback(null, list);
@@ -152,7 +153,7 @@ export class SafeClient {
   async get(target: URL, redirectsLeft = 3): Promise<SafeResponse> {
     this.assertAllowed(target);
     if (this.count >= this.options.maxRequests) {
-      throw new BudgetExceededError(`limite di ${this.options.maxRequests} richieste raggiunto`);
+      throw new BudgetExceededError(tr(`limit of ${this.options.maxRequests} requests reached`, `limite di ${this.options.maxRequests} richieste raggiunto`));
     }
     this.count++;
     const wait = this.lastStart + this.options.minIntervalMs - Date.now();
@@ -179,16 +180,16 @@ export class SafeClient {
   }
 
   private assertAllowed(u: URL): void {
-    if (u.hostname !== this.options.host) throw new NetworkPolicyError(`host non consentito: ${u.hostname}`);
-    if (!this.protocolAllowed(u)) throw new NetworkPolicyError(`protocollo non consentito: ${u.protocol}`);
-    if (u.username || u.password) throw new NetworkPolicyError('credenziali nell\'indirizzo non consentite');
+    if (u.hostname !== this.options.host) throw new NetworkPolicyError(tr(`host not allowed: ${u.hostname}`, `host non consentito: ${u.hostname}`));
+    if (!this.protocolAllowed(u)) throw new NetworkPolicyError(tr(`protocol not allowed: ${u.protocol}`, `protocollo non consentito: ${u.protocol}`));
+    if (u.username || u.password) throw new NetworkPolicyError(tr('credentials in the address are not allowed', 'credenziali nell\'indirizzo non consentite'));
     if (u.port && !this.options.allowAnyPort && u.port !== '443' && u.port !== '80') {
-      throw new NetworkPolicyError(`porta non consentita: ${u.port}`);
+      throw new NetworkPolicyError(tr(`port not allowed: ${u.port}`, `porta non consentita: ${u.port}`));
     }
     // Gli IP scritti nell'URL non passano dal lookup: vanno controllati qui.
     const bare = u.hostname.replace(/^\[|\]$/g, '');
     if (isIP(bare) && !this.options.allowPrivateNetwork && isBlockedAddress(bare)) {
-      throw new NetworkPolicyError(`indirizzo di rete non consentito (${bare})`);
+      throw new NetworkPolicyError(tr(`network address not allowed (${bare})`, `indirizzo di rete non consentito (${bare})`));
     }
   }
 

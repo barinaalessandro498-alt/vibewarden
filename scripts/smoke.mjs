@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXPECTED_FREE, generateDemo } from './demo.mjs';
+import { EXPECTED_ADVANCED, EXPECTED_FREE, generateDemo } from './demo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(ROOT, 'dist', 'cli.js');
@@ -30,7 +30,7 @@ try {
   if (res.status !== 1) fail(`scan è uscito con ${res.status}, atteso 1 (problemi trovati)\n${res.stderr}`);
   const report = JSON.parse(res.stdout);
   const found = [...new Set(report.findings.map((f) => f.ruleId))].sort();
-  const expected = [...EXPECTED_FREE].sort();
+  const expected = [...EXPECTED_FREE, ...EXPECTED_ADVANCED].sort();
   if (JSON.stringify(found) !== JSON.stringify(expected)) {
     fail(`regole diverse da quelle attese\n  trovate: ${found.join(' ')}\n  attese:  ${expected.join(' ')}`);
   }

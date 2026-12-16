@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { getRule } from '../core/catalog.ts';
@@ -39,7 +40,7 @@ export function buildSarif(result: ScanResult, version: string) {
                 shortDescription: { text: rule.title },
                 fullDescription: { text: rule.risk },
                 help: {
-                  text: `${rule.risk}\n\nEsegui "npx github:barinaalessandro498-alt/vibewarden scan" in locale: fix-prompts.md contiene un prompt di correzione pronto per Claude Code o Cursor.`,
+                  text: `${rule.risk}\n\n${tr('Run "npx github:barinaalessandro498-alt/vibewarden scan" locally: fix-prompts.md contains a fix prompt ready for Claude Code or Cursor.', 'Esegui "npx github:barinaalessandro498-alt/vibewarden scan" in locale: fix-prompts.md contiene un prompt di correzione pronto per Claude Code o Cursor.')}`,
                 },
                 defaultConfiguration: { level: LEVEL[rule.severity] },
                 properties: {
@@ -63,7 +64,7 @@ function toResult(f: Finding, index: number) {
   const extra = [
     f.needsReview ? 'Da verificare.' : '',
     f.commit ? `Commit ${f.commit}.` : '',
-    f.secret ? `Segreto: ${f.secret.masked} (${f.secret.type}).` : '',
+    f.secret ? tr(`Secret: ${f.secret.masked} (${f.secret.type}).`, `Segreto: ${f.secret.masked} (${f.secret.type}).`) : '',
   ].filter(Boolean);
   return {
     ruleId: f.ruleId,

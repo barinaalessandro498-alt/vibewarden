@@ -1,6 +1,7 @@
+import { getLang, tr } from '../core/i18n.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { SEVERITY_IT, type Finding } from '../core/types.ts';
+import { severityLabel, type Finding } from '../core/types.ts';
 import { isEnvFileName } from '../rules/env.ts';
 import type { ScanResult } from '../scan.ts';
 
@@ -101,20 +102,70 @@ const SERVICE_PROVIDERS: Record<string, { envVar: string; rotate: string }> = {
   'Notion token': { envVar: 'NOTION_TOKEN', rotate: 'su notion.so/my-integrations, nella tua integrazione: rigenera il secret' },
 };
 
+/** Le stesse istruzioni in inglese: variabile e posto dove rigenerare la chiave. */
+const PROVIDERS_EN: Record<string, { envVar: string; rotate: string }> = {
+  SEC001: { envVar: 'ANTHROPIC_API_KEY', rotate: 'on console.anthropic.com, under API Keys: disable the old key and create a new one' },
+  SEC002: { envVar: 'OPENAI_API_KEY', rotate: 'on platform.openai.com, under API keys: revoke the key and create a new one' },
+  SEC003: { envVar: 'STRIPE_SECRET_KEY', rotate: 'in the Stripe Dashboard, Developers → API keys: use "Roll key" on the secret key' },
+  SEC004: { envVar: 'STRIPE_SECRET_KEY', rotate: 'in the Stripe Dashboard in test mode, Developers → API keys: use "Roll key"' },
+  SEC005: { envVar: 'SUPABASE_SERVICE_ROLE_KEY', rotate: 'in the Supabase dashboard, Project Settings → API Keys: regenerate the secret / service_role key' },
+  SEC006: {
+    envVar: 'AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY',
+    rotate: 'in the AWS console, IAM → Users → Security credentials: deactivate and delete the access key and create a new one (better still, use IAM roles instead of static keys)',
+  },
+  SEC007: { envVar: 'GITHUB_TOKEN', rotate: 'on github.com, Settings → Developer settings → Personal access tokens: revoke the token and create one with the minimum permissions' },
+  SEC008: { envVar: 'PRIVATE_KEY (or a file outside the repository)', rotate: 'generate a new key pair and replace the public key wherever it was registered' },
+  SEC011: {
+    envVar: 'DATABASE_URL',
+    rotate:
+      'in your database dashboard change that user\'s password (Supabase: Project Settings → Database → Reset database password; Neon, Railway, MongoDB Atlas and Upstash have a similar option) and update DATABASE_URL wherever you use it',
+  },
+};
+
+const SERVICE_PROVIDERS_EN: Record<string, string> = {
+  'Google Gemini API key': 'on aistudio.google.com, under API keys: delete the key and create a new one (ideally restricted to the Gemini API only)',
+  'Groq API key': 'on console.groq.com, under API Keys: revoke the key and create a new one',
+  'OpenRouter API key': 'on openrouter.ai, on the Keys page: disable the key and create a new one, perhaps with a spending limit',
+  'xAI API key': 'on console.x.ai, under API Keys: delete the key and create a new one',
+  'Hugging Face token': 'on huggingface.co, Settings → Access Tokens: invalidate the token and create one with the minimum permissions',
+  'Replicate API token': 'on replicate.com, Account settings → API tokens: disable the token and create a new one',
+  'Slack token': 'on api.slack.com/apps, in your app → OAuth & Permissions: revoke the token and reinstall the app to get a new one',
+  'Slack webhook': 'on api.slack.com/apps, in your app → Incoming Webhooks: delete the webhook and create a new one',
+  'Discord bot token': 'in the Discord Developer Portal, in your application → Bot: use "Reset Token"',
+  'Discord webhook': 'in the Discord channel settings → Integrations → Webhooks: delete the webhook and create a new one',
+  'Telegram bot token': 'on Telegram send @BotFather the /revoke command and pick the bot: it will give you a new token',
+  'SendGrid API key': 'on app.sendgrid.com, Settings → API Keys: delete the key and create one with the minimum permissions',
+  'Resend API key': 'on resend.com, under API Keys: delete the key and create a new one',
+  'Mailgun API key': 'on app.mailgun.com, under API Security: regenerate the key',
+  'Twilio API key': 'in the Twilio Console, Account → API keys & tokens: delete the key and create a new one',
+  'Stripe webhook secret': 'in the Stripe Dashboard, Developers → Webhooks: open the endpoint and use "Roll secret"',
+  'Clerk secret key': 'in the Clerk dashboard, Configure → API Keys: create a new secret key and delete the old one',
+  'Supabase access token': 'on supabase.com, Account → Access Tokens: revoke the token',
+  'npm token': 'on npmjs.com, Access Tokens: delete the token and create a granular one with the minimum permissions',
+  'Shopify access token': 'in the Shopify admin, in your custom app: uninstall and reinstall it to get a new token',
+  'Mapbox secret token': 'on account.mapbox.com, under Access tokens: delete the secret token and create a new one',
+  'DigitalOcean token': 'on cloud.digitalocean.com, API → Tokens: delete the token and create one with the minimum permissions',
+  'Linear API key': 'on linear.app, Settings → API: revoke the key and create a new one',
+  'Notion token': 'on notion.so/my-integrations, in your integration: regenerate the secret',
+};
+
 const ECOSYSTEM_NAME: Record<string, string> = { npm: 'npm', PyPI: 'Python/PyPI' };
 
 const cache = new Map<string, string>();
 
+/** I modelli italiani sono in templates/fix/, quelli inglesi in templates/fix/en/. */
 function loadTemplate(name: string): string {
-  const cached = cache.get(name);
+  const lang = getLang();
+  const key = `${lang}:${name}`;
+  const cached = cache.get(key);
   if (cached !== undefined) return cached;
   let text: string;
   try {
-    text = readFileSync(new URL(`${name}.md`, TEMPLATE_DIR), 'utf8');
+    text = readFileSync(new URL(`${lang === 'it' ? '' : 'en/'}${name}.md`, TEMPLATE_DIR), 'utf8');
   } catch {
     text = name === '_default' ? '' : loadTemplate('_default');
   }
-  cache.set(name, text);
+  cache.set(key, text);
   return text;
 }
 
@@ -138,6 +189,18 @@ const DEP_STEPS: Record<string, { update: string; indirect: string }> = {
   },
 };
 
+const DEP_STEPS_EN: Record<string, { update: string; indirect: string }> = {
+  npm: {
+    update: 'with the project\'s package manager (npm, pnpm or yarn), updating the lockfile too',
+    indirect:
+      'If it is an indirect dependency, find which package requires it (`npm ls <nome>` or the equivalent) and update that one; if that is not possible, use `overrides` (npm), `pnpm.overrides` or `resolutions` (yarn).',
+  },
+  PyPI: {
+    update: 'in the dependency file and in the virtual environment (pip)',
+    indirect: 'If it is an indirect dependency, find which package requires it (`pip show <nome>` or `pipdeptree`) and update that one.',
+  },
+};
+
 /** Sostituisce {{nome}}; i segnaposto senza valore diventano stringa vuota. */
 function fill(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? '').trim();
@@ -149,29 +212,38 @@ function location(f: Finding): string {
 
 function varsFor(f: Finding): Record<string, string> {
   const d = f.details ?? {};
-  const provider = (f.ruleId === 'SEC009' ? SERVICE_PROVIDERS[f.secret?.type ?? ''] : undefined) ?? PROVIDERS[f.ruleId];
+  const it = getLang() === 'it';
+  const type = f.secret?.type ?? '';
+  const service = SERVICE_PROVIDERS[type];
+  const provider =
+    f.ruleId === 'SEC009' && service
+      ? { envVar: service.envVar, rotate: it ? service.rotate : (SERVICE_PROVIDERS_EN[type] ?? service.rotate) }
+      : (it ? PROVIDERS : PROVIDERS_EN)[f.ruleId];
   const fixed = d.fixed;
-  const depSteps = DEP_STEPS[d.ecosystem ?? 'npm'] ?? DEP_STEPS.npm;
+  const steps = getLang() === 'it' ? DEP_STEPS : DEP_STEPS_EN;
+  const depSteps = steps[d.ecosystem ?? 'npm'] ?? steps.npm;
   return {
     ...d,
     title: f.title,
     ruleId: f.ruleId,
-    severity: SEVERITY_IT[f.severity],
+    severity: severityLabel(f.severity),
     file: f.file,
     line: f.line ? String(f.line) : '',
     location: location(f),
     commit: f.commit ?? '',
-    secretType: f.secret?.type ?? 'segreto',
-    masked: f.secret?.masked ?? 'non disponibile',
-    secretDesc: f.secret ? `${f.secret.type}, anteprima ${f.secret.masked}` : 'il nome della variabile indica un dato sensibile',
-    envVar: provider?.envVar ?? 'un nome descrittivo',
-    rotateWhere: provider?.rotate ?? 'dal pannello del servizio che l\'ha emessa',
+    secretType: f.secret?.type ?? tr('secret', 'segreto'),
+    masked: f.secret?.masked ?? tr('not available', 'non disponibile'),
+    secretDesc: f.secret
+      ? tr(`${f.secret.type}, preview ${f.secret.masked}`, `${f.secret.type}, anteprima ${f.secret.masked}`)
+      : tr('the variable name points to sensitive data', 'il nome della variabile indica un dato sensibile'),
+    envVar: provider?.envVar ?? tr('a descriptive name', 'un nome descrittivo'),
+    rotateWhere: provider?.rotate ?? tr('from the dashboard of the service that issued it', 'dal pannello del servizio che l\'ha emessa'),
     ecosystemName: ECOSYSTEM_NAME[d.ecosystem ?? ''] ?? d.ecosystem ?? '',
     fixedSentence: fixed
-      ? ` La prima versione che le corregge tutte è ${fixed}.`
-      : ' OSV non indica una versione che le corregga tutte: controlla gli advisory.',
-    fixedTarget: fixed ? `almeno alla versione ${fixed}` : 'all\'ultima versione disponibile',
-    routeDesc: d.method && d.route ? `${d.method} ${d.route}` : 'indicata',
+      ? tr(` The first version that fixes them all is ${fixed}.`, ` La prima versione che le corregge tutte è ${fixed}.`)
+      : tr(' OSV does not name a version that fixes them all: check the advisories.', ' OSV non indica una versione che le corregga tutte: controlla gli advisory.'),
+    fixedTarget: fixed ? tr(`to at least version ${fixed}`, `almeno alla versione ${fixed}`) : tr('to the latest available version', 'all\'ultima versione disponibile'),
+    routeDesc: d.method && d.route ? `${d.method} ${d.route}` : tr('shown', 'indicata'),
     updateHow: depSteps?.update ?? '',
     indirectStep: (depSteps?.indirect ?? '').replace('<nome>', d.package ?? ''),
   };
@@ -198,28 +270,44 @@ export function renderPrompt(f: Finding): string {
 }
 
 export function renderFixPrompts(result: ScanResult, version: string): string {
-  const date = new Date().toLocaleDateString('it-IT');
-  const out: string[] = [
-    `# Prompt di correzione: ${result.projectName}`,
-    '',
-    `Generati da VibeWarden ${version} il ${date} · punteggio ${result.score}/100 · ${result.findings.length} problemi.`,
-    '',
-    'Come usarli:',
-    '',
-    '1. Apri il progetto in Claude Code o Cursor.',
-    '2. Copia un prompt alla volta (il contenuto del riquadro) e incollalo nella chat.',
-    '3. Controlla le modifiche proposte prima di accettarle, poi esegui di nuovo `npx github:barinaalessandro498-alt/vibewarden scan`.',
-    '',
-    '> Nessun prompt contiene i tuoi segreti: compaiono solo anteprime mascherate.',
-    '',
-  ];
-  if (result.findings.length === 0) {
-    out.push('Nessun problema trovato: non c\'è nulla da correggere.', '');
+  const date = new Date().toLocaleDateString(getLang() === 'it' ? 'it-IT' : 'en-GB');
+  const n = result.findings.length;
+  const out: string[] = getLang() === 'it'
+    ? [
+        `# Prompt di correzione: ${result.projectName}`,
+        '',
+        `Generati da VibeWarden ${version} il ${date} · punteggio ${result.score}/100 · ${n} problemi.`,
+        '',
+        'Come usarli:',
+        '',
+        '1. Apri il progetto in Claude Code o Cursor.',
+        '2. Copia un prompt alla volta (il contenuto del riquadro) e incollalo nella chat.',
+        '3. Controlla le modifiche proposte prima di accettarle, poi esegui di nuovo `npx github:barinaalessandro498-alt/vibewarden scan`.',
+        '',
+        '> Nessun prompt contiene i tuoi segreti: compaiono solo anteprime mascherate.',
+        '',
+      ]
+    : [
+        `# Fix prompts: ${result.projectName}`,
+        '',
+        `Generated by VibeWarden ${version} on ${date} · score ${result.score}/100 · ${n} problems.`,
+        '',
+        'How to use them:',
+        '',
+        '1. Open the project in Claude Code or Cursor.',
+        '2. Copy one prompt at a time (the content of the box) and paste it into the chat.',
+        '3. Review the proposed changes before accepting them, then run `npx github:barinaalessandro498-alt/vibewarden scan` again.',
+        '',
+        '> No prompt contains your secrets: only masked previews appear.',
+        '',
+      ];
+  if (n === 0) {
+    out.push(tr('No problems found: there is nothing to fix.', 'Nessun problema trovato: non c\'è nulla da correggere.'), '');
   }
   result.findings.forEach((f, i) => {
     const where = location(f).replace(/`/g, '');
     out.push(
-      `## ${i + 1}. [${SEVERITY_IT[f.severity].toUpperCase()}] ${f.title}${f.needsReview ? ' (da verificare)' : ''}`,
+      `## ${i + 1}. [${severityLabel(f.severity).toUpperCase()}] ${f.title}${f.needsReview ? tr(' (to verify)', ' (da verificare)') : ''}`,
       '',
       `\`${f.ruleId}\` · \`${where}\``,
       '',

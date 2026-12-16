@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import path from 'node:path';
 import { makeFinding } from '../../core/finding.ts';
 import { runGit } from '../../core/git.ts';
@@ -34,7 +35,7 @@ export async function checkHistory(root: string, known: Set<string>, warnings: S
   if (!res || res.code !== 0) {
     warnings.push({
       code: 'history-unavailable',
-      message: 'Cronologia git non analizzata (nessun commit, cronologia troppo grande o git non disponibile).',
+      message: tr('Git history not scanned (no commits, history too large or git not available).', 'Cronologia git non analizzata (nessun commit, cronologia troppo grande o git non disponibile).'),
     });
     return [];
   }

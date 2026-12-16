@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { makeFinding } from '../../core/finding.ts';
 import { LIMITS } from '../../core/limits.ts';
 import { fingerprint, maskSecret } from '../../core/mask.ts';
@@ -125,5 +126,5 @@ function envValueSecret(line: string, name: string): SecretInfo | undefined {
   if (eq === -1) return undefined;
   const value = unquote(line.slice(eq + 1).trim());
   if (!value || looksLikePlaceholder(value)) return undefined;
-  return { type: `Valore di ${name}`, masked: maskSecret(value), fingerprint: fingerprint(value) };
+  return { type: tr(`Value of ${name}`, `Valore di ${name}`), masked: maskSecret(value), fingerprint: fingerprint(value) };
 }

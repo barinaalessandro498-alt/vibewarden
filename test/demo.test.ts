@@ -8,34 +8,28 @@ import { renderFixPrompts } from '../src/report/fix-prompts.ts';
 import { buildJsonReport } from '../src/report/json.ts';
 import { runScan, type ScanResult } from '../src/scan.ts';
 // @ts-expect-error: modulo JavaScript senza tipi
-import { EXPECTED_FREE, EXPECTED_PRO, generateDemo, SAFE_FILES } from '../scripts/demo.mjs';
+import { EXPECTED_ADVANCED, EXPECTED_FREE, generateDemo, SAFE_FILES } from '../scripts/demo.mjs';
 
 let dir: string;
 let secrets: Record<string, string>;
 let free: ScanResult;
-let pro: ScanResult;
 
 beforeAll(async () => {
   dir = path.join(mkdtempSync(path.join(os.tmpdir(), 'vibewarden-demo-')), 'app');
   secrets = generateDemo(dir);
-  free = await runScan({ root: dir, history: true, offline: true, userAgent: 't', pro: false });
-  pro = await runScan({ root: dir, history: true, offline: true, userAgent: 't', pro: true });
+  free = await runScan({ root: dir, history: true, offline: true, userAgent: 't' });
 });
 afterAll(() => rmSync(path.dirname(dir), { recursive: true, force: true }));
 
 const ruleSet = (r: ScanResult) => [...new Set(r.findings.map((f) => f.ruleId))].sort();
 
 describe('demo vulnerabile, end to end', () => {
-  it('senza licenza: scattano esattamente le regole attese', () => {
-    expect(ruleSet(free)).toEqual([...EXPECTED_FREE].sort());
-  });
-
-  it('con Pro: in più le 7 regole avanzate', () => {
-    expect(ruleSet(pro)).toEqual([...EXPECTED_FREE, ...EXPECTED_PRO].sort());
+  it('senza licenza scattano tutte le regole attese, comprese le 7 avanzate', () => {
+    expect(ruleSet(free)).toEqual([...EXPECTED_FREE, ...EXPECTED_ADVANCED].sort());
   });
 
   it('i file scritti correttamente non producono finding', () => {
-    const noisy = pro.findings.filter((f) => SAFE_FILES.includes(f.file));
+    const noisy = free.findings.filter((f) => SAFE_FILES.includes(f.file));
     expect(noisy).toEqual([]);
   });
 
@@ -57,10 +51,10 @@ describe('demo vulnerabile, end to end', () => {
 
   it('nessun segreto in chiaro in JSON, fix-prompts, SARIF e HTML', () => {
     const outputs = [
-      JSON.stringify(buildJsonReport(pro, '0.0.0')),
-      renderFixPrompts(pro, '0.0.0'),
-      JSON.stringify(buildSarif(pro, '0.0.0')),
-      renderHtmlReport(pro, '0.0.0'),
+      JSON.stringify(buildJsonReport(free, '0.0.0')),
+      renderFixPrompts(free, '0.0.0'),
+      JSON.stringify(buildSarif(free, '0.0.0')),
+      renderHtmlReport(free, '0.0.0'),
     ].join('\n');
     for (const [name, value] of Object.entries(secrets)) {
       if (name === 'anon') continue; // pubblica per design, non è nei finding comunque
@@ -71,9 +65,9 @@ describe('demo vulnerabile, end to end', () => {
   });
 
   it('fix-prompts: un prompt per finding, numerati come nel report', () => {
-    const text = renderFixPrompts(pro, '0.0.0');
+    const text = renderFixPrompts(free, '0.0.0');
     const sections = text.match(/^## \d+\./gm) ?? [];
-    expect(sections).toHaveLength(pro.findings.length);
+    expect(sections).toHaveLength(free.findings.length);
     expect(text).toContain('## 1. [CRITICA]');
     expect(text).not.toMatch(/\{\{\w+\}\}/); // nessun segnaposto rimasto
   });

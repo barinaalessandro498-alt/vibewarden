@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -48,13 +49,13 @@ export async function activateLicense(key: string, deps: LicenseDeps = {}): Prom
   const product = deps.product ?? LEMON_SQUEEZY;
   assertConfigured(product);
   const trimmed = key.trim();
-  if (!KEY_FORMAT.test(trimmed)) throw new LicenseError('La chiave non ha un formato valido: copiala dall\'email di acquisto.');
+  if (!KEY_FORMAT.test(trimmed)) throw new LicenseError(tr('The key is not in a valid format: copy it from the purchase email.', 'La chiave non ha un formato valido: copiala dall\'email di acquisto.'));
 
   // Nome anonimo: a Lemon Squeezy non inviamo nome del computer né dell'utente.
   const instanceName = `vibewarden-${process.platform}-${randomBytes(4).toString('hex')}`;
   const json = await callApi('activate', { license_key: trimmed, instance_name: instanceName }, deps);
-  if (json.activated !== true) throw new LicenseError(apiError(json, 'Attivazione rifiutata.'));
-  if (!belongsToProduct(json, product)) throw new LicenseError('Questa chiave non è una licenza di VibeWarden.');
+  if (json.activated !== true) throw new LicenseError(apiError(json, tr('Activation refused.', 'Attivazione rifiutata.')));
+  if (!belongsToProduct(json, product)) throw new LicenseError(tr('This key is not a VibeWarden licence.', 'Questa chiave non è una licenza di VibeWarden.'));
 
   const instance = isObject(json.instance) ? json.instance : {};
   const stored: StoredLicense = {
@@ -71,11 +72,11 @@ export async function activateLicense(key: string, deps: LicenseDeps = {}): Prom
 
 export async function deactivateLicense(deps: LicenseDeps = {}): Promise<string> {
   const stored = readStored(deps.env);
-  if (!stored) return 'Nessuna licenza attiva su questo computer.';
+  if (!stored) return tr('No active licence on this computer.', 'Nessuna licenza attiva su questo computer.');
   const json = await callApi('deactivate', { license_key: stored.key, instance_id: stored.instanceId }, deps);
-  if (json.deactivated !== true) throw new LicenseError(apiError(json, 'Disattivazione rifiutata.'));
+  if (json.deactivated !== true) throw new LicenseError(apiError(json, tr('Deactivation refused.', 'Disattivazione rifiutata.')));
   rmSync(licenseFile(deps.env), { force: true });
-  return 'Licenza disattivata su questo computer: puoi attivarla su un altro.';
+  return tr('Licence deactivated on this computer: you can activate it on another one.', 'Licenza disattivata su questo computer: puoi attivarla su un altro.');
 }
 
 /**
@@ -88,30 +89,30 @@ export async function getLicenseState(options: { offline: boolean }, deps: Licen
   const envKey = env.VIBEWARDEN_LICENSE?.trim();
 
   if (envKey) {
-    if (options.offline) return { pro: false, reason: 'la licenza in VIBEWARDEN_LICENSE va validata online (--offline attivo)' };
-    if (!isConfigured(product)) return { pro: false, reason: 'le licenze Pro non sono ancora attive in questa versione' };
+    if (options.offline) return { pro: false, reason: tr('the licence in VIBEWARDEN_LICENSE must be validated online (--offline is on)', 'la licenza in VIBEWARDEN_LICENSE va validata online (--offline attivo)') };
+    if (!isConfigured(product)) return { pro: false, reason: tr('Pro licences are not active yet in this version', 'le licenze Pro non sono ancora attive in questa versione') };
     try {
       const json = await callApi('validate', { license_key: envKey }, deps);
       if (json.valid === true && belongsToProduct(json, product)) {
         return { pro: true, source: 'env', productName: productName(json), expiresAt: expiresAt(json) };
       }
-      return { pro: false, reason: apiError(json, 'licenza non valida') };
+      return { pro: false, reason: apiError(json, tr('invalid licence', 'licenza non valida')) };
     } catch (err) {
-      return { pro: false, reason: `impossibile validare la licenza (${errorText(err)})` };
+      return { pro: false, reason: tr(`could not validate the licence (${errorText(err)})`, `impossibile validare la licenza (${errorText(err)})`) };
     }
   }
 
   const stored = readStored(env);
-  if (!stored) return { pro: false, reason: 'nessuna licenza attiva (usa "vibewarden activate <chiave>")' };
+  if (!stored) return { pro: false, reason: tr('no active licence (use "vibewarden activate <key>")', 'nessuna licenza attiva (usa "vibewarden activate <chiave>")') };
   const now = nowOf(deps);
   if (stored.expiresAt && Date.parse(stored.expiresAt) <= now) {
-    return { pro: false, reason: 'la licenza è scaduta' };
+    return { pro: false, reason: tr('the licence has expired', 'la licenza è scaduta') };
   }
   const age = now - Date.parse(stored.validatedAt);
   if (age >= 0 && age < CACHE_DAYS * DAY_MS) {
     return { pro: true, source: 'cache', productName: stored.productName, expiresAt: stored.expiresAt };
   }
-  if (options.offline) return { pro: false, reason: 'la licenza va riconvalidata online (una volta ogni 30 giorni)' };
+  if (options.offline) return { pro: false, reason: tr('the licence must be revalidated online (once every 30 days)', 'la licenza va riconvalidata online (una volta ogni 30 giorni)') };
 
   try {
     const json = await callApi('validate', { license_key: stored.key, instance_id: stored.instanceId }, deps);
@@ -120,9 +121,9 @@ export async function getLicenseState(options: { offline: boolean }, deps: Licen
       return { pro: true, source: 'online', productName: stored.productName, expiresAt: expiresAt(json) };
     }
     rmSync(licenseFile(env), { force: true });
-    return { pro: false, reason: apiError(json, 'la licenza non è più valida') };
+    return { pro: false, reason: apiError(json, tr('the licence is no longer valid', 'la licenza non è più valida')) };
   } catch (err) {
-    return { pro: false, reason: `impossibile riconvalidare la licenza (${errorText(err)}); riprova quando sei online` };
+    return { pro: false, reason: tr(`could not revalidate the licence (${errorText(err)}); try again when you are online`, `impossibile riconvalidare la licenza (${errorText(err)}); riprova quando sei online`) };
   }
 }
 
@@ -182,7 +183,7 @@ async function callApi(
   }
   // Lemon Squeezy risponde JSON anche agli errori (es. 404 per chiave inesistente).
   const json: unknown = await res.json().catch(() => null);
-  if (!isObject(json)) throw new LicenseNetworkError(`risposta non valida (HTTP ${res.status})`);
+  if (!isObject(json)) throw new LicenseNetworkError(tr(`invalid response (HTTP ${res.status})`, `risposta non valida (HTTP ${res.status})`));
   return json;
 }
 
@@ -196,7 +197,7 @@ function isConfigured(product: ProductConfig): boolean {
 }
 
 function assertConfigured(product: ProductConfig): void {
-  if (!isConfigured(product)) throw new LicenseError('Le licenze Pro non sono ancora attive in questa versione.');
+  if (!isConfigured(product)) throw new LicenseError(tr('Pro licences are not active yet in this version.', 'Le licenze Pro non sono ancora attive in questa versione.'));
 }
 
 function productName(json: Record<string, unknown>): string {
@@ -214,7 +215,7 @@ function apiError(json: Record<string, unknown>, fallback: string): string {
 }
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : 'errore sconosciuto';
+  return err instanceof Error ? err.message : tr('unknown error', 'errore sconosciuto');
 }
 
 function nowOf(deps: LicenseDeps): number {

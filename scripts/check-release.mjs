@@ -17,7 +17,17 @@ for (const rel of ['plugin/.claude-plugin/plugin.json', '.claude-plugin/marketpl
 const actionDefault = /version:\n\s+description: [^\n]+\n\s+default: '([^']+)'/.exec(read('action.yml'))?.[1];
 if (actionDefault !== version) problems.push(`action.yml: versione di default ${actionDefault} invece di ${version}`);
 
-const DOCS = ['plugin/skills/scan/SKILL.md', 'README.md', 'plugin/README.md', 'docs/github-action.md', 'docs/pubblicazione.md', 'site/public/index.html'];
+const DOCS = [
+  'plugin/skills/scan/SKILL.md',
+  'README.md',
+  'README.it.md',
+  'plugin/README.md',
+  'docs/github-action.md',
+  'docs/github-action.it.md',
+  'docs/pubblicazione.md',
+  'site/public/index.html',
+  'site/public/it/index.html',
+];
 for (const rel of DOCS) {
   for (const m of read(rel).matchAll(/vibewarden[@#]v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/g)) {
     if (m[1] !== version) problems.push(`${rel}: "${m[0]}" invece della versione ${version}`);
@@ -28,7 +38,7 @@ const PLACEHOLDERS = [
   [/<utente-github>|&lt;utente-github&gt;/, 'utente GitHub non impostato (npm run configure -- --github-user <nome>)'],
   [/__NOME_TITOLARE__|__EMAIL_CONTATTO__/, 'titolare o email della privacy non impostati (--owner-name, --contact-email)'],
 ];
-for (const rel of [...DOCS, 'package.json', 'site/public/bot.html', 'site/public/privacy.html']) {
+for (const rel of [...DOCS, 'package.json', 'site/public/bot.html', 'site/public/it/bot.html', 'site/public/privacy.html', 'site/public/it/privacy.html']) {
   for (const [re, message] of PLACEHOLDERS) if (re.test(read(rel))) problems.push(`${rel}: ${message}`);
 }
 // Lemon Squeezy: tutto o niente. Senza, si lancia con Pro "in arrivo"; a metà, chi compra non potrebbe attivare.
@@ -37,7 +47,7 @@ const index = read('site/public/index.html');
 const lemon = {
   'store ID (--store-id)': !/storeId: 0\b/.test(config),
   'product ID (--product-id)': !/productIds: \[\s*\]/.test(config),
-  'link di acquisto (--checkout-url)': !/href="#prezzi" data-checkout/.test(index),
+  'link di acquisto (--checkout-url)': !/href="#(?:prezzi|pricing)" data-checkout/.test(index),
 };
 const missing = Object.keys(lemon).filter((k) => !lemon[k]);
 const buyVisible = !/data-pro="buy" hidden/.test(index);

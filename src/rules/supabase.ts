@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { makeFinding } from '../core/finding.ts';
 import { makeLineLocator } from '../core/text.ts';
 import type { Finding, ProjectContext, ScanFile } from '../core/types.ts';
@@ -29,6 +30,7 @@ const COMMAND_IT: Record<string, string> = {
   update: 'la modifica',
   delete: 'la cancellazione',
 };
+const COMMAND_EN: Record<string, string> = { all: 'any operation', insert: 'inserts', update: 'updates', delete: 'deletes' };
 
 export interface SupabaseTable {
   created: boolean;
@@ -137,7 +139,7 @@ export function checkSupabaseMigrations(model: SupabaseModel | null): Finding[] 
         file: p.file,
         line: p.line,
         evidence: p.evidence,
-        details: { table: p.table, command: COMMAND_IT[p.command] ?? p.command },
+        details: { table: p.table, command: tr(COMMAND_EN[p.command] ?? p.command, COMMAND_IT[p.command] ?? p.command) },
       }),
     );
   }

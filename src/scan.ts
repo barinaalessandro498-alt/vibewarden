@@ -1,3 +1,4 @@
+import { tr } from './core/i18n.ts';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { getGitInfo, ignoredDirectories } from './core/git.ts';
@@ -21,8 +22,6 @@ export interface ScanOptions {
   history: boolean;
   offline: boolean;
   userAgent: string;
-  /** Licenza Pro attiva: esegue anche le regole avanzate. */
-  pro: boolean;
 }
 
 export interface ScanResult {
@@ -50,7 +49,7 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
   if (walked.truncated) {
     warnings.push({
       code: 'walk-truncated',
-      message: `Analisi interrotta a ${walked.entries.length} file (limite di file o di tempo raggiunto).`,
+      message: tr(`Scan stopped at ${walked.entries.length} files (file or time limit reached).`, `Analisi interrotta a ${walked.entries.length} file (limite di file o di tempo raggiunto).`),
     });
   }
 
@@ -58,7 +57,7 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
   if (!git) {
     warnings.push({
       code: 'no-git',
-      message: 'La cartella non è un repository git: controlli su .env e cronologia limitati.',
+      message: tr('The folder is not a git repository: .env and history checks are limited.', 'La cartella non è un repository git: controlli su .env e cronologia limitati.'),
     });
   }
 
@@ -87,7 +86,7 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
   let analyzed = 0;
   for (const file of files) {
     if (Date.now() > deadline) {
-      warnings.push({ code: 'scan-timeout', message: 'Tempo massimo di analisi raggiunto: risultati parziali.' });
+      warnings.push({ code: 'scan-timeout', message: tr('Maximum scan time reached: partial results.', 'Tempo massimo di analisi raggiunto: risultati parziali.') });
       break;
     }
     analyzed++;
@@ -102,18 +101,18 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
     findings.push(...checkCors(file, lines));
     findings.push(...checkDebugContent(file, content));
     findings.push(...checkFirebaseRules(file, lines, content));
-    if (options.pro) findings.push(...checkFirebaseAdvanced(file, lines, content));
+    findings.push(...checkFirebaseAdvanced(file, lines, content));
     findings.push(...checkSupabaseClient(file, lines, content, ctx));
     findings.push(...checkApiRoutes(file, lines, content, ctx));
   }
   if (skipped > 0) {
-    warnings.push({ code: 'large-files', message: `${skipped} file più grandi di 1 MB non sono stati letti.` });
+    warnings.push({ code: 'large-files', message: tr(`${skipped} files larger than 1 MB were not read.`, `${skipped} file più grandi di 1 MB non sono stati letti.`) });
   }
 
   findings.push(...checkEnvFiles(root, files, git !== null));
   const supabase = buildSupabaseModel(files, ctx);
   findings.push(...checkSupabaseMigrations(supabase));
-  if (options.pro) findings.push(...checkSupabaseAdvanced(supabase, files));
+  findings.push(...checkSupabaseAdvanced(supabase, files));
   findings.push(...(await checkDependencies(files, { offline: options.offline, userAgent: options.userAgent }, warnings)));
 
   let gitHistoryScanned = false;

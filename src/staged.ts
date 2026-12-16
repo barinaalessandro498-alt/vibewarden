@@ -1,3 +1,4 @@
+import { tr } from './core/i18n.ts';
 import path from 'node:path';
 import { makeFinding } from './core/finding.ts';
 import { runGit, runGitRaw } from './core/git.ts';
@@ -19,24 +20,24 @@ const BLOB_HEADER = /^[0-9a-f]+ (\w+) (\d+)$/;
 export async function runStagedScan(cwd: string): Promise<ScanResult> {
   const started = Date.now();
   const top = await runGit(cwd, ['rev-parse', '--show-toplevel']);
-  if (!top || top.code !== 0) throw new Error('La cartella non è un repository git.');
+  if (!top || top.code !== 0) throw new Error(tr('The folder is not a git repository.', 'La cartella non è un repository git.'));
   const root = top.stdout.trim();
   const list = await runGit(root, ['diff', '--cached', '--name-only', '-z', '--diff-filter=ACMR']);
-  if (!list || list.code !== 0) throw new Error('Impossibile leggere l\'elenco dei file in stage.');
+  if (!list || list.code !== 0) throw new Error(tr('Could not read the list of staged files.', 'Impossibile leggere l\'elenco dei file in stage.'));
 
   const warnings: ScanWarning[] = [];
   let paths = list.stdout
     .split('\0')
     .filter((p) => p.length > 0 && !p.includes('\n') && !p.split('/').some((s) => SKIP_DIRS.has(s)));
   if (paths.length > MAX_STAGED_FILES) {
-    warnings.push({ code: 'staged-truncated', message: `Controllati solo i primi ${MAX_STAGED_FILES} file in stage.` });
+    warnings.push({ code: 'staged-truncated', message: tr(`Only the first ${MAX_STAGED_FILES} staged files were checked.`, `Controllati solo i primi ${MAX_STAGED_FILES} file in stage.`) });
     paths = paths.slice(0, MAX_STAGED_FILES);
   }
 
   const findings: Finding[] = [];
   for (const p of paths) {
     if (isEnvFileName(path.posix.basename(p))) {
-      findings.push(makeFinding('ENV001', { file: p, evidence: 'Il file sta per essere salvato nel repository.' }));
+      findings.push(makeFinding('ENV001', { file: p, evidence: tr('The file is about to be committed to the repository.', 'Il file sta per essere salvato nel repository.') }));
     }
   }
 
@@ -54,7 +55,7 @@ export async function runStagedScan(cwd: string): Promise<ScanResult> {
     findings.push(...checkSecrets(file, buf.toString('utf8').split(/\r?\n/)));
   }
   if (skipped > 0) {
-    warnings.push({ code: 'large-files', message: `${skipped} file in stage più grandi di 1 MB non sono stati letti.` });
+    warnings.push({ code: 'large-files', message: tr(`${skipped} staged files larger than 1 MB were not read.`, `${skipped} file in stage più grandi di 1 MB non sono stati letti.`) });
   }
 
   const sorted = sortFindings(findings);
@@ -80,7 +81,7 @@ async function readStagedBlobs(root: string, paths: string[]): Promise<{ blobs: 
   const input = (list: string[]) => `${list.map((p) => `:${p}`).join('\n')}\n`;
 
   const check = await runGit(root, ['cat-file', '--batch-check'], input(paths));
-  if (!check || check.code !== 0) throw new Error('Impossibile leggere i file in stage.');
+  if (!check || check.code !== 0) throw new Error(tr('Could not read the staged files.', 'Impossibile leggere i file in stage.'));
   const small: string[] = [];
   let skipped = 0;
   check.stdout.split('\n').forEach((header, i) => {
@@ -93,7 +94,7 @@ async function readStagedBlobs(root: string, paths: string[]): Promise<{ blobs: 
   if (small.length === 0) return { blobs, skipped };
 
   const res = await runGitRaw(root, ['cat-file', '--batch'], input(small), small.length * (LIMITS.maxFileBytes + 128));
-  if (!res || res.code !== 0) throw new Error('Impossibile leggere il contenuto dei file in stage.');
+  if (!res || res.code !== 0) throw new Error(tr('Could not read the content of the staged files.', 'Impossibile leggere il contenuto dei file in stage.'));
   const out = res.stdout;
   let pos = 0;
   for (const p of small) {

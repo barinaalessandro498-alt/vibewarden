@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import { HOMEPAGE } from '../core/util.ts';
 
 export interface ProductConfig {
@@ -16,12 +17,12 @@ export interface ProductConfig {
 export const LEMON_SQUEEZY: ProductConfig = {
   storeId: 0,
   productIds: [],
-  buyUrl: `${HOMEPAGE}/#prezzi`,
+  buyUrl: `${HOMEPAGE}/#pricing`,
 };
 
 /** Finché il negozio non è configurato Pro non si può comprare: i messaggi rimandano alla lista d'attesa. */
 export function proCallToAction(product: ProductConfig = LEMON_SQUEEZY): string {
   return product.storeId > 0 && product.productIds.length > 0
-    ? `Acquista una licenza: ${product.buyUrl}`
-    : `VibeWarden Pro è in arrivo: lascia la tua email su ${product.buyUrl}`;
+    ? tr(`Buy a licence: ${product.buyUrl}`, `Acquista una licenza: ${product.buyUrl}`)
+    : tr(`VibeWarden Pro is coming soon: leave your email at ${product.buyUrl}`, `VibeWarden Pro è in arrivo: lascia la tua email su ${product.buyUrl}`);
 }

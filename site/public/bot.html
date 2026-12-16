@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VibeWardenBot: chi siamo e cosa fa</title>
-<meta name="description" content="Informazioni su VibeWardenBot, il controllo passivo di sicurezza che i proprietari dei siti avviano sui propri siti.">
+<title>VibeWardenBot: who we are and what it does</title>
+<meta name="description" content="About VibeWardenBot, the passive security check that site owners run on their own sites.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -12,27 +12,28 @@
 <main class="mx-auto max-w-3xl px-5 py-16">
   <a href="index.html" class="text-sm text-muted hover:text-text">← VibeWarden</a>
   <h1 class="mt-6 text-3xl font-bold">VibeWardenBot</h1>
-  <p class="mt-4 text-lg text-muted">Hai visto <code class="font-mono text-text">VibeWardenBot</code> nei log del tuo sito? Ecco cosa significa.</p>
+  <p class="mt-2 text-sm text-muted"><a class="underline" href="it/bot.html" hreflang="it" lang="it">Italiano</a></p>
+  <p class="mt-4 text-lg text-muted">Did you see <code class="font-mono text-text">VibeWardenBot</code> in your site's logs? Here is what it means.</p>
 
-  <h2 class="mt-10 text-xl font-semibold">Chi avvia le richieste</h2>
-  <p class="mt-3 text-muted">Il <strong class="text-text">proprietario del sito</strong>, dal proprio computer o dalla propria GitHub Action, con il comando <code class="font-mono text-text">vibewarden scan-url</code>. VibeWarden non ha server e non scansiona siti di sua iniziativa.</p>
+  <h2 class="mt-10 text-xl font-semibold">Who starts the requests</h2>
+  <p class="mt-3 text-muted">The <strong class="text-text">site owner</strong>, from their own computer or their own GitHub Action, with the <code class="font-mono text-text">vibewarden scan-url</code> command. VibeWarden has no servers and does not scan sites on its own initiative.</p>
 
-  <h2 class="mt-10 text-xl font-semibold">Solo siti che hanno dato il permesso</h2>
-  <p class="mt-3 text-muted">Prima di qualsiasi altra richiesta il bot legge <code class="font-mono text-text">/.well-known/vibewarden.txt</code>. Se il file non c'è, o non contiene il codice generato sul computer di chi avvia la scansione, il bot si ferma dopo quella <strong class="text-text">unica</strong> richiesta. Il file contiene solo un hash: chi lo legge non può usarlo per scansionare il sito a sua volta.</p>
+  <h2 class="mt-10 text-xl font-semibold">Only sites that gave permission</h2>
+  <p class="mt-3 text-muted">Before any other request the bot reads <code class="font-mono text-text">/.well-known/vibewarden.txt</code>. If the file is missing, or does not contain the code generated on the computer of whoever starts the scan, the bot stops after that <strong class="text-text">single</strong> request. The file only holds a hash: whoever reads it cannot use it to scan the site in turn.</p>
 
-  <h2 class="mt-10 text-xl font-semibold">Cosa fa, e cosa non fa mai</h2>
+  <h2 class="mt-10 text-xl font-semibold">What it does, and what it never does</h2>
   <ul class="mt-3 list-disc space-y-2 pl-6 text-muted">
-    <li>Solo richieste <strong class="text-text">GET</strong> normali, come un browser: home page, alcuni file che non dovrebbero essere pubblici (<code class="font-mono">/.env</code>, <code class="font-mono">/.git/config</code>, <code class="font-mono">/config.json</code>) e i file JavaScript del sito.</li>
-    <li>Al massimo <strong class="text-text">50 richieste</strong> per scansione e <strong class="text-text">una al secondo</strong>.</li>
-    <li>Solo il dominio verificato: nessuna richiesta a CDN o servizi di terzi, nessun redirect seguito verso altri domini.</li>
-    <li>Mai tentativi di login, moduli inviati, password provate, fuzzing o exploit.</li>
-    <li>I valori trovati (cookie, chiavi, contenuto dei file) non vengono mai salvati né mostrati in chiaro: nel report finiscono solo nomi e anteprime mascherate.</li>
+    <li>Only normal <strong class="text-text">GET</strong> requests, like a browser: the home page, a few files that should not be public (<code class="font-mono">/.env</code>, <code class="font-mono">/.git/config</code>, <code class="font-mono">/config.json</code>) and the site's JavaScript files.</li>
+    <li>At most <strong class="text-text">50 requests</strong> per scan and <strong class="text-text">one per second</strong>.</li>
+    <li>Only the verified domain: no requests to CDNs or third-party services, no redirects followed to other domains.</li>
+    <li>Never login attempts, submitted forms, tried passwords, fuzzing or exploits.</li>
+    <li>The values found (cookies, keys, file contents) are never saved or shown in clear: only names and masked previews end up in the report.</li>
   </ul>
 
-  <h2 class="mt-10 text-xl font-semibold">Come fermarlo</h2>
-  <p class="mt-3 text-muted">Togli il file <code class="font-mono text-text">/.well-known/vibewarden.txt</code> dal sito: da quel momento ogni scansione si ferma alla prima richiesta. Se pensi che il bot sia stato usato in modo scorretto, apri una segnalazione su <a class="text-mint underline" href="https://github.com/barinaalessandro498-alt/vibewarden/issues">GitHub</a>.</p>
+  <h2 class="mt-10 text-xl font-semibold">How to stop it</h2>
+  <p class="mt-3 text-muted">Remove the <code class="font-mono text-text">/.well-known/vibewarden.txt</code> file from the site: from then on every scan stops at the first request. If you think the bot was misused, open a report on <a class="text-mint underline" href="https://github.com/barinaalessandro498-alt/vibewarden/issues">GitHub</a>.</p>
 
-  <p class="mt-12 text-sm text-muted">User-Agent: <code class="font-mono text-text">VibeWardenBot/&lt;versione&gt; (+https://vibewarden.pages.dev/bot)</code></p>
+  <p class="mt-12 text-sm text-muted">User-Agent: <code class="font-mono text-text">VibeWardenBot/&lt;version&gt; (+https://vibewarden.pages.dev/bot)</code></p>
 </main>
 </body>
 </html>

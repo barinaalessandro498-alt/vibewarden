@@ -1,10 +1,10 @@
-# VibeWarden per Claude Code
+# VibeWarden for Claude Code
 
-Trova i problemi di sicurezza nelle app create con l'AI e li corregge insieme a te, un problema alla volta. Controlla chiavi API e segreti nel codice e nella cronologia git, file `.env` esposti, tabelle Supabase senza RLS, regole Firebase aperte, CORS troppo permissivo, dipendenze con vulnerabilità note e API senza controllo di login.
+Finds security problems in apps built with AI and fixes them together with you, one problem at a time. It checks API keys and secrets in the code and in the git history, exposed `.env` files, Supabase tables without RLS, open Firebase rules, overly permissive CORS, dependencies with known vulnerabilities and APIs without a login check.
 
-Il tuo codice non lascia mai il tuo computer: la scansione gira in locale. L'unica chiamata di rete va a OSV.dev, con solo nomi e versioni dei pacchetti, e si disattiva chiedendo una scansione offline.
+Your code never leaves your computer: the scan runs locally. The only network call goes to OSV.dev, with just package names and versions, and you can turn it off by asking for an offline scan.
 
-## Installazione
+## Installation
 
 In Claude Code:
 
@@ -13,13 +13,15 @@ In Claude Code:
 /plugin install vibewarden@vibewarden
 ```
 
-## Comandi
+## Commands
 
-- `/vibewarden:scan [cartella]`: esegue la scansione e riassume i problemi in parole semplici. Non modifica nessun file.
-- `/vibewarden:fix [numero | ID regola]`: corregge un problema alla volta. Prima spiega cosa cambierà e aspetta il tuo "sì"; chiede una conferma separata per cancellare file, installare pacchetti o creare migrazioni; poi riesegue la scansione per verificare.
+- `/vibewarden:scan [folder]`: runs the scan and sums up the problems in plain words. It does not change any file.
+- `/vibewarden:fix [number | rule ID]`: fixes one problem at a time. It first explains what will change and waits for your "yes"; it asks for a separate confirmation before deleting files, installing packages or creating migrations; then it scans again to check.
 
-## Requisiti
+Claude answers in the language you write in.
 
-Node.js 22 o successivo. Il plugin usa il comando `vibewarden` se è installato, altrimenti `npx github:barinaalessandro498-alt/vibewarden`.
+## Requirements
 
-Il plugin usa il tuo Claude Code e i tuoi token: VibeWarden non ha server e non vede il tuo codice.
+Node.js 22 or later and git. The plugin uses the `vibewarden` command if it is installed, otherwise `npx github:barinaalessandro498-alt/vibewarden`.
+
+The plugin uses your Claude Code and your tokens: VibeWarden has no servers and never sees your code.

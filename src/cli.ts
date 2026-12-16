@@ -2,12 +2,13 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { detectLang, setLang, tr } from './core/i18n.ts';
 import { maskSecret } from './core/mask.ts';
 import { SEVERITY_RANK, type Finding, type Severity } from './core/types.ts';
 import { HOMEPAGE } from './core/util.ts';
 import { HookError, installHook, uninstallHook } from './hook.ts';
-import { LEMON_SQUEEZY, proCallToAction } from './pro/config.ts';
-import { renderHtmlReport, writeHtmlReport } from './pro/html-report.ts';
+import { proCallToAction } from './pro/config.ts';
+import { loadBrand, renderHtmlReport, writeHtmlReport, type ReportBrand } from './pro/html-report.ts';
 import {
   activateLicense,
   deactivateLicense,
@@ -29,10 +30,68 @@ import { runStagedScan } from './staged.ts';
 class UsageError extends Error {}
 
 const EXIT_BLOCK_COMMIT = 3;
+const NPX = 'npx github:barinaalessandro498-alt/vibewarden';
 
 const VERSION = readVersion();
 
-const HELP = `vibewarden: trova i problemi di sicurezza nelle app create con l'AI.
+function help(): string {
+  return tr(
+    `vibewarden: finds security problems in apps built with AI.
+Everything runs locally: your code never leaves your computer.
+
+Usage:
+  vibewarden scan [folder] [options]
+
+Scan options:
+  --fail-on <severity>  critical | high | medium | low | none (default: high).
+                        Exits with code 1 if it finds problems of this severity or worse.
+  --no-history          Do not scan the last 20 commits.
+  --offline             No network calls (skips the dependency check on OSV.dev).
+  --report <file>       Where to save the JSON report (default: <folder>/vibewarden-report.json).
+  --no-report           Do not save the JSON report.
+  --prompts <file>      Where to save the fix prompts (default: <folder>/fix-prompts.md).
+  --no-prompts          Do not create fix-prompts.md.
+  --json                Print the JSON report instead of the readable one.
+  --html                HTML report (<folder>/vibewarden-report.html).
+  --html-file <file>    HTML report at a path of your choice.
+  --sarif               SARIF file for GitHub Code Scanning (<folder>/vibewarden.sarif).
+  --sarif-file <file>   SARIF file at a path of your choice.
+  --pr-comment          Inside GitHub Actions: summary comment on the pull request.
+  --no-color            Turn off colours.
+  --staged              Check only staged files (secrets and .env), with no network and no files
+                        written. This is what the pre-commit hook uses.
+
+Passive check of your published site:
+  vibewarden init [folder]       Creates the site key and the verification file to publish
+                                     at https://<your-site>${WELL_KNOWN_PATH}
+  vibewarden scan-url <url>      GET requests only, at most 50 and one per second, and only
+                                     if the site exposes this computer's verification file.
+    --key-dir <folder>               Folder where you ran init (default: the current one).
+    --html                           Also the HTML report.
+    --fail-on, --json, --no-report, --no-color   Same as scan.
+
+Pro (for freelancers and agencies, needs a licence):
+  --brand <name>        HTML report with your name or your agency's, instead of VibeWarden's.
+  --brand-logo <file>   Your logo in the report (PNG, JPG or SVG, up to 200 KB).
+  --client <name>       Client the report is prepared for.
+  vibewarden activate <key>      Activates Pro on this computer.
+  vibewarden license             Shows the licence status.
+  vibewarden deactivate          Frees the activation (to use it on another computer).
+  In CI: set the VIBEWARDEN_LICENSE variable (as a secret).
+
+Pre-commit hook:
+  vibewarden install-hook [folder]     Blocks commits that contain secrets or .env files.
+  vibewarden uninstall-hook [folder]   Removes the hook (the rest of an existing hook stays).
+
+Other:
+  --lang <en|it>        Language of messages and reports (default: your computer's).
+  --version             Shows the version.
+  help                  Shows this help.
+
+Exit codes: 0 = ok, 1 = problems above the threshold, 2 = error,
+3 = commit to block (only with --staged).
+`,
+    `vibewarden: trova i problemi di sicurezza nelle app create con l'AI.
 Tutto gira in locale: il tuo codice non lascia mai il tuo computer.
 
 Uso:
@@ -48,19 +107,16 @@ Opzioni di scan:
   --prompts <file>      Dove salvare i prompt di correzione (default: <cartella>/fix-prompts.md).
   --no-prompts          Non generare fix-prompts.md.
   --json                Stampa il report JSON invece di quello leggibile.
-  --no-color            Disattiva i colori.
-  --staged              Controlla solo i file in stage (segreti e .env), senza rete né file
-                        scritti. È quello che usa l'hook pre-commit.
-
-Funzioni Pro (richiedono una licenza):
   --html                Report HTML (<cartella>/vibewarden-report.html).
   --html-file <file>    Report HTML in un percorso a scelta.
   --sarif               File SARIF per GitHub Code Scanning (<cartella>/vibewarden.sarif).
   --sarif-file <file>   File SARIF in un percorso a scelta.
   --pr-comment          Dentro GitHub Actions: commento riassuntivo sulla pull request.
-  Le regole avanzate Supabase/Firebase si attivano da sole con la licenza.
+  --no-color            Disattiva i colori.
+  --staged              Controlla solo i file in stage (segreti e .env), senza rete né file
+                        scritti. È quello che usa l'hook pre-commit.
 
-Controllo passivo del tuo sito (Pro):
+Controllo passivo del tuo sito pubblicato:
   vibewarden init [cartella]     Crea la chiave del sito e il file di verifica da pubblicare
                                      in https://<tuo-sito>${WELL_KNOWN_PATH}
   vibewarden scan-url <url>      Solo richieste GET, al massimo 50 e una al secondo, e solo
@@ -69,7 +125,10 @@ Controllo passivo del tuo sito (Pro):
     --html                           Anche il report HTML.
     --fail-on, --json, --no-report, --no-color   Come per scan.
 
-Licenza:
+Pro (per freelance e agenzie, richiede una licenza):
+  --brand <nome>        Report HTML con il tuo nome o quello della tua agenzia, al posto di VibeWarden.
+  --brand-logo <file>   Il tuo logo nel report (PNG, JPG o SVG, al massimo 200 KB).
+  --client <nome>       Cliente per cui è preparato il report.
   vibewarden activate <chiave>   Attiva Pro su questo computer.
   vibewarden license             Mostra lo stato della licenza.
   vibewarden deactivate          Libera l'attivazione (per usarla su un altro computer).
@@ -80,12 +139,15 @@ Hook pre-commit:
   vibewarden uninstall-hook [cartella]   Toglie l'hook (il resto di un hook esistente resta).
 
 Altro:
+  --lang <en|it>        Lingua di messaggi e report (default: quella del computer).
   --version             Mostra la versione.
   help                  Mostra questo aiuto.
 
 Codici di uscita: 0 = ok, 1 = problemi sopra la soglia, 2 = errore,
 3 = commit da bloccare (solo con --staged).
-`;
+`,
+  );
+}
 
 const FAIL_ON: Record<string, Severity | 'none'> = {
   critica: 'critical',
@@ -100,10 +162,31 @@ const FAIL_ON: Record<string, Severity | 'none'> = {
   none: 'none',
 };
 
+/** --lang vale per tutti i comandi: lo togliamo dagli argomenti prima di passarli al comando. */
+function extractLang(argv: string[]): { lang?: string; rest: string[] } {
+  const rest: string[] = [];
+  let lang: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? '';
+    if (arg === '--lang') {
+      lang = argv[i + 1];
+      i++;
+    } else if (arg.startsWith('--lang=')) {
+      lang = arg.slice('--lang='.length);
+    } else {
+      rest.push(arg);
+    }
+  }
+  return { lang, rest };
+}
+
 async function main(argv: string[]): Promise<number> {
-  const [command, ...rest] = argv;
+  const { lang, rest: args } = extractLang(argv);
+  if (lang !== undefined && !/^(?:en|it)$/i.test(lang)) throw new UsageError(`--lang: en | it (${lang})`);
+  setLang(detectLang(lang));
+  const [command, ...rest] = args;
   if (!command || command === 'help' || command === '--help' || command === '-h') {
-    process.stdout.write(HELP);
+    process.stdout.write(help());
     return 0;
   }
   if (command === '--version' || command === '-v') {
@@ -115,7 +198,17 @@ async function main(argv: string[]): Promise<number> {
   if (command === 'activate' || command === 'deactivate' || command === 'license') return licenseCommand(command, rest);
   if (command === 'init') return initCommand(rest);
   if (command === 'scan-url') return scanUrlCommand(rest);
-  throw new UsageError(`Comando sconosciuto: ${command}`);
+  throw new UsageError(tr(`Unknown command: ${command}`, `Comando sconosciuto: ${command}`));
+}
+
+function parseFailOn(value: string): Severity | 'none' {
+  const failOn = FAIL_ON[value.toLowerCase()];
+  if (!failOn) throw new UsageError(tr(`Invalid value for --fail-on: ${value}`, `Valore non valido per --fail-on: ${value}`));
+  return failOn;
+}
+
+function folderMissing(dir: string): UsageError {
+  return new UsageError(tr(`The folder "${dir}" does not exist.`, `La cartella "${dir}" non esiste.`));
 }
 
 async function initCommand(args: string[]): Promise<number> {
@@ -126,24 +219,63 @@ async function initCommand(args: string[]): Promise<number> {
     options: { force: { type: 'boolean', default: false } },
   });
   const dir = path.resolve(positionals[0] ?? '.');
-  if (!isDirectory(dir)) throw new UsageError(`La cartella "${dir}" non esiste.`);
+  if (!isDirectory(dir)) throw folderMissing(dir);
   const r = initSite(dir, values.force);
+  const key = displayPath(r.keyFile);
   const lines = [
     r.created
-      ? `Chiave del sito creata in ${displayPath(r.keyFile)}.`
-      : `Chiave del sito già presente in ${displayPath(r.keyFile)} (usa --force per crearne una nuova).`,
-    'La chiave resta sul tuo computer: non pubblicarla e non committarla.',
+      ? tr(`Site key created in ${key}.`, `Chiave del sito creata in ${key}.`)
+      : tr(`Site key already present in ${key} (use --force to create a new one).`, `Chiave del sito già presente in ${key} (usa --force per crearne una nuova).`),
+    tr('The key stays on your computer: do not publish it and do not commit it.', 'La chiave resta sul tuo computer: non pubblicarla e non committarla.'),
     '',
-    `Pubblica questo testo all'indirizzo https://<tuo-sito>${WELL_KNOWN_PATH}:`,
+    tr(`Publish this text at https://<your-site>${WELL_KNOWN_PATH}:`, `Pubblica questo testo all'indirizzo https://<tuo-sito>${WELL_KNOWN_PATH}:`),
     '',
     `  ${r.line}`,
     '',
   ];
-  for (const f of r.publishedFiles) lines.push(`File già creato per te: ${f} (fai il deploy del sito).`);
-  if (r.gitignoreUpdated) lines.push('Aggiunto .vibewarden/ a .gitignore.');
-  lines.push('Poi esegui: npx github:barinaalessandro498-alt/vibewarden scan-url https://<tuo-sito>');
+  for (const f of r.publishedFiles) lines.push(tr(`File already created for you: ${f} (deploy the site).`, `File già creato per te: ${f} (fai il deploy del sito).`));
+  if (r.gitignoreUpdated) lines.push(tr('Added .vibewarden/ to .gitignore.', 'Aggiunto .vibewarden/ a .gitignore.'));
+  lines.push(tr(`Then run: ${NPX} scan-url https://<your-site>`, `Poi esegui: ${NPX} scan-url https://<tuo-sito>`));
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;
+}
+
+const BRAND_OPTIONS = {
+  brand: { type: 'string' },
+  'brand-logo': { type: 'string' },
+  client: { type: 'string' },
+} as const;
+
+/**
+ * Il marchio nel report è la funzione di Pro: senza licenza le opzioni vengono ignorate con un avviso,
+ * e il report HTML resta quello standard (gratuito per tutti).
+ */
+async function resolveBrand(
+  values: { brand?: string; 'brand-logo'?: string; client?: string },
+  wantsHtml: boolean,
+  offline: boolean,
+): Promise<{ brand?: ReportBrand; license?: LicenseState }> {
+  const asked = values.brand !== undefined || values['brand-logo'] !== undefined || values.client !== undefined;
+  if (!asked) return {};
+  if (!wantsHtml) {
+    process.stderr.write(tr('--brand, --brand-logo and --client apply to the HTML report: add --html.\n', '--brand, --brand-logo e --client valgono per il report HTML: aggiungi --html.\n'));
+    return {};
+  }
+  const license = await getLicenseState({ offline });
+  if (!license.pro) {
+    process.stderr.write(
+      tr(
+        `Report with your brand: Pro feature, not applied (${license.reason}). The standard HTML report is created anyway.\n`,
+        `Report con il tuo marchio: funzione Pro, non applicata (${license.reason}). Il report HTML standard viene creato comunque.\n`,
+      ) + `${proCallToAction()}\n`,
+    );
+    return { license };
+  }
+  try {
+    return { brand: loadBrand({ name: values.brand, logoFile: values['brand-logo'], client: values.client }), license };
+  } catch (err) {
+    throw new UsageError(err instanceof Error ? err.message : String(err));
+  }
 }
 
 async function scanUrlCommand(args: string[]): Promise<number> {
@@ -153,30 +285,30 @@ async function scanUrlCommand(args: string[]): Promise<number> {
     strict: true,
     options: {
       'key-dir': { type: 'string' },
-      'fail-on': { type: 'string', default: 'alta' },
+      'fail-on': { type: 'string', default: 'high' },
       json: { type: 'boolean', default: false },
       html: { type: 'boolean', default: false },
       'no-report': { type: 'boolean', default: false },
       'no-color': { type: 'boolean', default: false },
+      ...BRAND_OPTIONS,
     },
   });
   const url = positionals[0];
-  if (!url || positionals.length > 1) throw new UsageError('Uso: vibewarden scan-url <url>');
-  const failOn = FAIL_ON[values['fail-on'].toLowerCase()];
-  if (!failOn) throw new UsageError(`Valore non valido per --fail-on: ${values['fail-on']}`);
+  if (!url || positionals.length > 1) throw new UsageError(tr('Usage: vibewarden scan-url <url>', 'Uso: vibewarden scan-url <url>'));
+  const failOn = parseFailOn(values['fail-on']);
 
-  const license = await getLicenseState({ offline: false });
-  if (!license.pro) {
-    process.stderr.write(`scan-url è una funzione Pro (${license.reason}).\n${proCallToAction()}\n`);
-    return 2;
-  }
   const keyDir = path.resolve(values['key-dir'] ?? '.');
   const siteKey = loadSiteKey(keyDir);
   if (!siteKey) {
+    const where = path.join(keyDir, '.vibewarden');
     throw new UsageError(
-      `Nessuna chiave del sito in ${path.join(keyDir, '.vibewarden')}: esegui prima "vibewarden init" nella cartella del progetto e pubblica il file indicato.`,
+      tr(
+        `No site key in ${where}: first run "vibewarden init" in the project folder and publish the file it shows.`,
+        `Nessuna chiave del sito in ${where}: esegui prima "vibewarden init" nella cartella del progetto e pubblica il file indicato.`,
+      ),
     );
   }
+  const { brand } = await resolveBrand(values, values.html, false);
 
   let result;
   try {
@@ -197,10 +329,10 @@ async function scanUrlCommand(args: string[]): Promise<number> {
   if (!values['no-report']) {
     writeJsonReport(path.join(cwd, 'vibewarden-url-report.json'), report);
     writeFixPrompts(path.join(cwd, 'fix-prompts-url.md'), renderFixPrompts(result, VERSION));
-    extraOutputs.push('Report JSON: vibewarden-url-report.json');
+    extraOutputs.push(tr('JSON report', 'Report JSON') + ': vibewarden-url-report.json');
     if (values.html) {
-      writeHtmlReport(path.join(cwd, 'vibewarden-url-report.html'), renderHtmlReport(result, VERSION));
-      extraOutputs.push('Report HTML: vibewarden-url-report.html');
+      writeHtmlReport(path.join(cwd, 'vibewarden-url-report.html'), renderHtmlReport(result, VERSION, brand));
+      extraOutputs.push(tr('HTML report', 'Report HTML') + ': vibewarden-url-report.html');
     }
   }
   const color = !values['no-color'] && process.stdout.isTTY && !('NO_COLOR' in process.env);
@@ -228,7 +360,7 @@ async function scanCommand(args: string[]): Promise<number> {
     options: {
       offline: { type: 'boolean', default: false },
       'no-history': { type: 'boolean', default: false },
-      'fail-on': { type: 'string', default: 'alta' },
+      'fail-on': { type: 'string', default: 'high' },
       report: { type: 'string' },
       'no-report': { type: 'boolean', default: false },
       prompts: { type: 'string' },
@@ -242,17 +374,17 @@ async function scanCommand(args: string[]): Promise<number> {
       'sarif-file': { type: 'string' },
       'pr-comment': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
+      ...BRAND_OPTIONS,
     },
   });
   if (values.help) {
-    process.stdout.write(HELP);
+    process.stdout.write(help());
     return 0;
   }
-  if (positionals.length > 1) throw new UsageError('Indica una sola cartella da analizzare.');
-  const failOn = FAIL_ON[values['fail-on'].toLowerCase()];
-  if (!failOn) throw new UsageError(`Valore non valido per --fail-on: ${values['fail-on']}`);
+  if (positionals.length > 1) throw new UsageError(tr('Give only one folder to scan.', 'Indica una sola cartella da analizzare.'));
+  const failOn = parseFailOn(values['fail-on']);
   const root = path.resolve(positionals[0] ?? '.');
-  if (!isDirectory(root)) throw new UsageError(`La cartella "${root}" non esiste.`);
+  if (!isDirectory(root)) throw folderMissing(root);
   const color = !values['no-color'] && process.stdout.isTTY && !('NO_COLOR' in process.env);
 
   if (values.staged) {
@@ -261,8 +393,12 @@ async function scanCommand(args: string[]): Promise<number> {
     const blocked = failOn !== 'none' && exceeds(result.findings, failOn);
     if (blocked) {
       process.stderr.write(
-        'Commit bloccato da vibewarden: togli i segreti dai file qui sopra (o il file .env dallo stage con\n' +
-          '"git restore --staged <file>"). Se sei sicuro che sia un falso allarme: git commit --no-verify\n',
+        tr(
+          'Commit blocked by vibewarden: remove the secrets from the files above (or unstage the .env file with\n' +
+            '"git restore --staged <file>"). If you are sure it is a false alarm: git commit --no-verify\n',
+          'Commit bloccato da vibewarden: togli i segreti dai file qui sopra (o il file .env dallo stage con\n' +
+            '"git restore --staged <file>"). Se sei sicuro che sia un falso allarme: git commit --no-verify\n',
+        ),
       );
     }
     // Codice dedicato: l'hook deve distinguere "segreti trovati" da un npx fallito (che esce con 1).
@@ -271,20 +407,14 @@ async function scanCommand(args: string[]): Promise<number> {
 
   const wantsHtml = values.html || values['html-file'] !== undefined;
   const wantsSarif = values.sarif || values['sarif-file'] !== undefined;
-  const license = await getLicenseState({ offline: values.offline });
-  if (!license.pro && (wantsHtml || wantsSarif || values['pr-comment'])) {
-    process.stderr.write(
-      `Report HTML, SARIF e commento sulla PR sono funzioni Pro: non generati (${license.reason}).\n` +
-        `${proCallToAction()}\n`,
-    );
-  }
+  const { brand } = await resolveBrand(values, wantsHtml, values.offline);
+  const askedBrand = values.brand !== undefined || values['brand-logo'] !== undefined || values.client !== undefined;
 
   const result = await runScan({
     root,
     history: !values['no-history'],
     offline: values.offline,
     userAgent: `vibewarden/${VERSION} (+${HOMEPAGE})`,
-    pro: license.pro,
   });
   const report = buildJsonReport(result, VERSION);
 
@@ -300,21 +430,23 @@ async function scanCommand(args: string[]): Promise<number> {
   }
 
   const extraOutputs: string[] = [];
-  if (license.pro && wantsHtml) {
+  if (wantsHtml) {
     const file = values['html-file'] ? path.resolve(values['html-file']) : path.join(root, 'vibewarden-report.html');
-    writeHtmlReport(file, renderHtmlReport(result, VERSION));
-    extraOutputs.push(`Report HTML: ${displayPath(file)}`);
+    writeHtmlReport(file, renderHtmlReport(result, VERSION, brand));
+    extraOutputs.push(`${tr('HTML report', 'Report HTML')}: ${displayPath(file)}`);
   }
-  if (license.pro && wantsSarif) {
+  if (wantsSarif) {
     const file = values['sarif-file'] ? path.resolve(values['sarif-file']) : path.join(root, 'vibewarden.sarif');
     writeSarif(file, buildSarif(result, VERSION));
     extraOutputs.push(`SARIF: ${displayPath(file)}`);
   }
-  if (license.pro && values['pr-comment']) {
+  if (values['pr-comment']) {
     try {
       extraOutputs.push(await postPrComment(renderPrComment(result, VERSION)));
     } catch (err) {
-      process.stderr.write(`Commento sulla PR non pubblicato: ${err instanceof Error ? err.message : String(err)}\n`);
+      process.stderr.write(
+        tr('Pull request comment not posted: ', 'Commento sulla PR non pubblicato: ') + `${err instanceof Error ? err.message : String(err)}\n`,
+      );
     }
   }
 
@@ -328,9 +460,14 @@ async function scanCommand(args: string[]): Promise<number> {
         reportPath: reportPath ? displayPath(reportPath) : undefined,
         promptsPath: promptsPath ? displayPath(promptsPath) : undefined,
         extraOutputs,
-        proHint: license.pro
-          ? undefined
-          : `Con VibeWarden Pro: report HTML, SARIF per GitHub, commento sulle PR e 7 controlli avanzati Supabase/Firebase. ${LEMON_SQUEEZY.buyUrl}`,
+        // Un solo suggerimento, e solo a chi ha appena creato un report da consegnare: niente pubblicità a ogni scansione.
+        proHint:
+          wantsHtml && !brand && !askedBrand
+            ? tr(
+                `Building apps for clients? With Pro the HTML report carries your brand and your client's name: ${HOMEPAGE}/#pricing`,
+                `Fai app per dei clienti? Con Pro il report HTML porta il tuo marchio e il nome del cliente: ${HOMEPAGE}/it/#prezzi`,
+              )
+            : undefined,
       }),
     );
   }
@@ -346,7 +483,7 @@ function exceeds(findings: Finding[], threshold: Severity): boolean {
 async function hookCommand(command: 'install-hook' | 'uninstall-hook', args: string[]): Promise<number> {
   const { positionals } = parseArgs({ args, allowPositionals: true, strict: true, options: {} });
   const cwd = path.resolve(positionals[0] ?? '.');
-  if (!isDirectory(cwd)) throw new UsageError(`La cartella "${cwd}" non esiste.`);
+  if (!isDirectory(cwd)) throw folderMissing(cwd);
   try {
     const message = command === 'install-hook' ? await installHook(cwd, VERSION) : await uninstallHook(cwd);
     process.stdout.write(`${message}\n`);
@@ -362,9 +499,12 @@ async function licenseCommand(command: 'activate' | 'deactivate' | 'license', ar
   try {
     if (command === 'activate') {
       const key = positionals[0];
-      if (!key || positionals.length > 1) throw new UsageError('Uso: vibewarden activate <chiave>');
+      if (!key || positionals.length > 1) throw new UsageError(tr('Usage: vibewarden activate <key>', 'Uso: vibewarden activate <chiave>'));
       const stored = await activateLicense(key);
-      process.stdout.write(`${stored.productName} attivato su questo computer (chiave ${maskSecret(stored.key)}).\n`);
+      const masked = maskSecret(stored.key);
+      process.stdout.write(
+        tr(`${stored.productName} activated on this computer (key ${masked}).`, `${stored.productName} attivato su questo computer (chiave ${masked}).`) + '\n',
+      );
       return 0;
     }
     if (command === 'deactivate') {
@@ -380,12 +520,16 @@ async function licenseCommand(command: 'activate' | 'deactivate' | 'license', ar
 }
 
 function describeLicense(state: LicenseState): string {
-  if (!state.pro) return `Pro non attivo: ${state.reason}.\n${proCallToAction()}`;
+  if (!state.pro) return `${tr('Pro not active', 'Pro non attivo')}: ${state.reason}.\n${proCallToAction()}`;
   const stored = readStored();
-  const parts = [`${state.productName} attivo`];
-  if (stored && state.source !== 'env') parts.push(`chiave ${maskSecret(stored.key)}`, `verificata il ${stored.validatedAt.slice(0, 10)}`);
-  if (state.source === 'env') parts.push('chiave da VIBEWARDEN_LICENSE');
-  parts.push(state.expiresAt ? `scade il ${state.expiresAt.slice(0, 10)}` : 'senza scadenza');
+  const parts = [tr(`${state.productName} active`, `${state.productName} attivo`)];
+  if (stored && state.source !== 'env') {
+    const day = stored.validatedAt.slice(0, 10);
+    parts.push(tr(`key ${maskSecret(stored.key)}`, `chiave ${maskSecret(stored.key)}`), tr(`verified on ${day}`, `verificata il ${day}`));
+  }
+  if (state.source === 'env') parts.push(tr('key from VIBEWARDEN_LICENSE', 'chiave da VIBEWARDEN_LICENSE'));
+  const until = state.expiresAt?.slice(0, 10);
+  parts.push(until ? tr(`expires on ${until}`, `scade il ${until}`) : tr('no expiry', 'senza scadenza'));
   return `${parts.join(' · ')}.`;
 }
 
@@ -417,9 +561,9 @@ main(process.argv.slice(2)).then(
   },
   (err: unknown) => {
     const message = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`Errore: ${message}\n`);
+    process.stderr.write(`${tr('Error', 'Errore')}: ${message}\n`);
     if (err instanceof UsageError || (err instanceof TypeError && 'code' in err)) {
-      process.stderr.write('Usa "vibewarden help" per vedere le opzioni.\n');
+      process.stderr.write(tr('Run "vibewarden help" to see the options.\n', 'Usa "vibewarden help" per vedere le opzioni.\n'));
     }
     process.exitCode = 2;
   },

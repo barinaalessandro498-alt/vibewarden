@@ -1,147 +1,153 @@
 # VibeWarden
 
-**Trova i problemi di sicurezza nelle app create con l'AI, te li spiega in parole semplici e ti dà il prompt per correggerli.**
+*Leggi in italiano: [README.it.md](README.it.md)*
 
-Claude Code, Cursor, Lovable e Bolt ti fanno costruire un'app in un pomeriggio. Ogni tanto però lasciano una chiave API nel codice, una tabella Supabase aperta a tutti o un file `.env` nel repository. VibeWarden li trova in pochi secondi e, per ogni problema, scrive il prompt da incollare nel tuo assistente AI per sistemarlo.
+**Finds the security problems in apps built with AI, explains them in plain words and gives you the prompt to fix them.**
+
+Claude Code, Cursor, Lovable and Bolt let you build an app in an afternoon. Now and then they also leave an API key in the code, a Supabase table open to everyone or a `.env` file in the repository. VibeWarden finds them in seconds and, for each problem, writes the prompt to paste into your AI assistant to fix it.
 
 ```bash
 npx github:barinaalessandro498-alt/vibewarden scan
 ```
 
-> **Il tuo codice non lascia mai il tuo computer.** Niente server, niente account, niente telemetria. L'unica chiamata di rete va a [OSV.dev](https://osv.dev), con solo nomi e versioni dei pacchetti, e si spegne con `--offline`.
+> **Your code never leaves your computer.** No servers, no account, no telemetry. The only network call goes to [OSV.dev](https://osv.dev), with just package names and versions, and `--offline` turns it off.
+
+**Everything is free**: all 50 checks, HTML and SARIF reports, pull request comments, the check of your published site. [Pro](#free-and-pro) is for freelancers and agencies who hand reports to their clients.
 
 ---
 
-## Indice
+## Contents
 
-- [Cosa vedi](#cosa-vedi)
-- [Cosa controlla](#cosa-controlla)
-- [Correggere con l'AI](#correggere-con-lai)
-- [Plugin per Claude Code](#plugin-per-claude-code)
-- [Blocca i segreti prima del commit](#blocca-i-segreti-prima-del-commit)
+- [What you see](#what-you-see)
+- [What it checks](#what-it-checks)
+- [Fixing with AI](#fixing-with-ai)
+- [Claude Code plugin](#claude-code-plugin)
+- [Block secrets before the commit](#block-secrets-before-the-commit)
 - [GitHub Action](#github-action)
-- [Controllo del tuo sito (Pro)](#controllo-del-tuo-sito-pro)
-- [Free e Pro](#free-e-pro)
-- [Riferimento dei comandi](#riferimento-dei-comandi)
-- [Privacy e rete](#privacy-e-rete)
-- [Domande frequenti](#domande-frequenti)
-- [Limiti](#limiti)
-- [Sviluppo](#sviluppo)
+- [Checking your published site](#checking-your-published-site)
+- [Free and Pro](#free-and-pro)
+- [Command reference](#command-reference)
+- [Privacy and network](#privacy-and-network)
+- [FAQ](#faq)
+- [Limits](#limits)
+- [Development](#development)
 
 ---
 
-## Cosa vedi
+## What you see
 
 ```text
-VibeWarden 0.1.0 · progetto "bookit" · 32 file analizzati in 0,5 s
+VibeWarden 0.3.0 · project "bookit" · 32 files scanned in 0.5 s
 
-Punteggio: 11/100 ██░░░░░░░░░░░░░░░░░░ a rischio
+Score: 11/100 ██░░░░░░░░░░░░░░░░░░ at risk
 
- CRITICA  SEC010 Segreto in una variabile visibile dal browser
+ CRITICAL  SEC010 Secret in a variable visible to the browser
    .env.local:2
-   Segreto: sk-proj-…XaoF (OpenAI API key)
+   Secret: sk-proj-…XaoF (OpenAI API key)
    > NEXT_PUBLIC_OPENAI_API_KEY=sk-proj-…XaoF
-   Le variabili che iniziano con NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_ e simili vengono copiate nel
-   codice che arriva al browser. Chiunque apra il tuo sito può leggerle in pochi clic e usare il
-   segreto a tuo nome.
+   Variables starting with NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_ and similar are copied into the code
+   sent to the browser. Anyone who opens your site can read them in a few clicks and use the
+   secret in your name.
 
- CRITICA  SUP001 Tabella Supabase senza Row Level Security
+ CRITICAL  SUP001 Supabase table without Row Level Security
    supabase/migrations/20240101000000_init.sql:5
    > create table public.bookings (id uuid primary key, user_id uuid, day date);
-   Senza RLS chiunque abbia la chiave pubblica, che è nel codice del tuo sito, può leggere e
-   modificare tutta la tabella direttamente dal browser. Bastano gli strumenti per sviluppatori.
+   Without RLS anyone with the public key, which is in your site's code, can read and change the
+   whole table straight from the browser. The developer tools are all it takes.
 
-Riepilogo: 3 critiche · 2 alte · 1 media · 2 basse
-Prompt di correzione pronti da incollare in Claude Code o Cursor: fix-prompts.md
+Summary: 3 critical · 2 high · 1 medium · 2 low
+Fix prompts ready to paste into Claude Code or Cursor: fix-prompts.md
 ```
 
-I segreti compaiono **sempre mascherati** (`sk-proj-…XaoF`): il valore completo non viene mai stampato, salvato né inviato da nessuna parte.
+Messages follow your computer's language (English or Italian); `--lang en` or `--lang it` forces one.
 
-Ogni scansione produce anche:
+Secrets are **always masked** (`sk-proj-…XaoF`): the full value is never printed, saved or sent anywhere.
 
-| File | A cosa serve |
+Every scan also produces:
+
+| File | What it is for |
 |---|---|
-| `vibewarden-report.json` | Tutti i risultati, per script e strumenti |
-| `fix-prompts.md` | Un prompt di correzione per ogni problema |
+| `vibewarden-report.json` | All the results, for scripts and tools |
+| `fix-prompts.md` | One fix prompt for each problem |
 
-Aggiungili al tuo `.gitignore`.
+Add them to your `.gitignore`.
 
-## Cosa controlla
+## What it checks
 
-| Area | Esempi | Regole |
+| Area | Examples | Rules |
 |---|---|---|
-| **Segreti** | Chiavi Anthropic, OpenAI, Stripe, Supabase `service_role`, AWS, GitHub, chiavi private. Anche nella **cronologia git** e nelle variabili `NEXT_PUBLIC_` / `VITE_` / `EXPO_PUBLIC_` | SEC001-SEC020 |
-| **Servizi esterni** | Gemini, Groq, OpenRouter, xAI, Hugging Face, Replicate, Slack, Discord, Telegram, SendGrid, Resend, Mailgun, Twilio, Clerk, Stripe webhook, npm, Shopify, Mapbox, DigitalOcean, Linear, Notion | SEC009 |
-| **Database** | Password scritta nell'indirizzo di connessione (Postgres, Supabase, MongoDB, MySQL, Redis) | SEC011 |
-| **Segreti senza formato noto** | Valori casuali assegnati a `JWT_SECRET`, `apiKey`, `password`… *(da verificare)* | SEC015 |
-| **File `.env`** | `.env` salvato nel repository o non escluso da `.gitignore` | ENV001-002 |
-| **Supabase** | Tabelle senza RLS, policy `using (true)`, `service_role` nel codice del browser | SUP001-003 |
-| **Firebase** | Regole Firestore/Storage/Realtime DB aperte a tutti | FIR001 |
-| **Dipendenze** | Pacchetti con vulnerabilità note (npm, pnpm, yarn, pip) tramite OSV.dev | DEP001-003 |
-| **API** | Route Next.js ed Express senza controllo di login visibile *(da verificare)* | API001-002 |
-| **CORS** | Qualsiasi origine accettata insieme ai cookie | COR001-003 |
-| **File di debug** | Dump del database, log, source map pubbliche | DBG001-003 |
-| **Pro** | 7 controlli avanzati Supabase/Firebase e 13 controlli sul sito pubblicato | SUP101-104, FIR101-103, WEB… |
+| **Secrets** | Anthropic, OpenAI, Stripe, Supabase `service_role`, AWS, GitHub keys, private keys. Also in the **git history** and in `NEXT_PUBLIC_` / `VITE_` / `EXPO_PUBLIC_` variables | SEC001-SEC020 |
+| **External services** | Gemini, Groq, OpenRouter, xAI, Hugging Face, Replicate, Slack, Discord, Telegram, SendGrid, Resend, Mailgun, Twilio, Clerk, Stripe webhooks, npm, Shopify, Mapbox, DigitalOcean, Linear, Notion | SEC009 |
+| **Databases** | Password written in the connection string (Postgres, Supabase, MongoDB, MySQL, Redis) | SEC011 |
+| **Secrets with no known format** | Random values assigned to `JWT_SECRET`, `apiKey`, `password`… *(to verify)* | SEC015 |
+| **`.env` files** | `.env` committed to the repository or not excluded by `.gitignore` | ENV001-002 |
+| **Supabase** | Tables without RLS, `using (true)` policies, `service_role` in browser code, policies that do not check the owner, public buckets, unsafe `security definer` functions, views that bypass RLS | SUP001-003, SUP101-104 |
+| **Firebase** | Firestore/Storage/Realtime DB rules open to everyone, "test mode", writes allowed everywhere, rules that trust any logged-in user | FIR001, FIR101-103 |
+| **Dependencies** | Packages with known vulnerabilities (npm, pnpm, yarn, pip) via OSV.dev | DEP001-003 |
+| **APIs** | Next.js and Express routes without a visible login check *(to verify)* | API001-002 |
+| **CORS** | Any origin accepted together with cookies | COR001-003 |
+| **Debug files** | Database dumps, logs, public source maps | DBG001-003 |
+| **Published site** | Downloadable `.env` or `.git`, secrets in the JavaScript, security headers, session cookies, HTTPS certificate | WEB001-031 |
 
-L'elenco completo delle 50 regole, con gravità e spiegazione, è in **[docs/rules.md](docs/rules.md)**. Il punteggio da 0 a 100 è spiegato in **[docs/scoring.md](docs/scoring.md)**.
+The full list of the 50 rules, with severity and explanation, is in **[docs/rules.md](docs/rules.md)**. The 0-100 score is explained in **[docs/scoring.md](docs/scoring.md)**.
 
-VibeWarden è pensato per dare **pochi falsi allarmi**:
-- la anon key di Supabase, la `apiKey` di Firebase e le chiavi pubblicabili (Stripe `pk_`, PostHog `phc_`, Mapbox `pk.`) sono pubbliche per design e non vengono segnalate;
-- gli indirizzi di database locali o in un container (`localhost`, `db`) e quelli con variabili (`${DB_PASS}`) non vengono segnalati;
-- i segnaposto come `your-key-here` o `sk_live_xxxx` non vengono segnalati;
-- una chiave nel tuo `.env.local` ignorato da git è nel posto giusto e non viene segnalata.
+VibeWarden is designed to raise **few false alarms**:
+- the Supabase anon key, the Firebase `apiKey` and publishable keys (Stripe `pk_`, PostHog `phc_`, Mapbox `pk.`) are public by design and are not flagged;
+- local or containerised database addresses (`localhost`, `db`) and addresses built from variables (`${DB_PASS}`) are not flagged;
+- placeholders like `your-key-here` or `sk_live_xxxx` are not flagged;
+- a key in your `.env.local` ignored by git is in the right place and is not flagged.
 
-### Quanto è accurato
+### How accurate it is
 
-L'accuratezza sui segreti si misura con un banco di prova incluso nel repository (`npm run bench`). Contiene 65 casi: segreti veri di 30 servizi e trappole tipiche, come la configurazione pubblica di Firebase, i segnaposto di `.env.example`, i database locali, gli hash bcrypt e le etichette dell'interfaccia. I segreti sono generati a ogni esecuzione.
+Accuracy on secrets is measured with a test bench included in the repository (`npm run bench`). It holds 65 cases: real secrets of 30 services and typical traps such as Firebase's public config, `.env.example` placeholders, local databases, bcrypt hashes and interface labels. The secrets are generated on every run.
 
-| Versione | Segreti trovati (richiamo) | Segnalazioni corrette (precisione) |
+| Version | Secrets found (recall) | Correct alerts (precision) |
 |---|---|---|
-| 0.1.1 | 22,7% | 90,9% |
+| 0.1.1 | 22.7% | 90.9% |
 | 0.2.0 | 100% | 100% |
 
-Il banco di prova è scritto insieme al motore, quindi dimostra soprattutto che i casi previsti funzionano. Per questo la 0.2.0 è stata provata anche su 26.693 file reali di 30 librerie molto usate (Next.js, Supabase, Firebase, Stripe, OpenAI, Discord, Telegram e altre), dove i segreti veri sono praticamente assenti: i nuovi controlli non hanno aggiunto nessun falso allarme. Sono numeri di laboratorio: su un progetto reale qualche falso allarme è sempre possibile, e lo puoi zittire con `vibewarden-ignore`.
+The bench is written together with the engine, so it mostly proves that the expected cases work. That is why 0.2.0 was also run on 26,693 real files from 30 widely used libraries (Next.js, Supabase, Firebase, Stripe, OpenAI, Discord, Telegram and others), where real secrets are practically absent: the new checks added no false alarms. These are lab numbers: on a real project some false alarm is always possible, and you can silence it with `vibewarden-ignore`.
 
-## Correggere con l'AI
+## Fixing with AI
 
-Apri `fix-prompts.md`, copia il prompt del problema che vuoi risolvere e incollalo in Claude Code o Cursor. Ogni prompt:
+Open `fix-prompts.md`, copy the prompt of the problem you want to solve and paste it into Claude Code or Cursor. Each prompt:
 
-- spiega all'AI il problema e dove si trova, con l'estratto già mascherato;
-- elenca i passi concreti per correggerlo nel modo giusto per quel caso;
-- ti dice cosa devi fare tu a mano, per esempio rigenerare una chiave dal pannello del servizio;
-- vieta all'AI di stampare segreti e le chiede conferma prima di cancellare file, installare pacchetti o riscrivere la cronologia git.
+- explains the problem and where it is to the AI, with the excerpt already masked;
+- lists the concrete steps to fix it the right way for that case;
+- tells you what you must do by hand, for example rotate a key from the service's dashboard;
+- forbids the AI from printing secrets and makes it ask before deleting files, installing packages or rewriting the git history.
 
-I prompt sono costruiti da modelli scritti a mano per ogni regola, **senza nessuna AI dal nostro lato**: usi il tuo assistente e i tuoi token.
+The prompts are built from templates written by hand for each rule, **with no AI on our side**: you use your own assistant and your own tokens.
 
-## Plugin per Claude Code
+## Claude Code plugin
 
 ```text
 /plugin marketplace add barinaalessandro498-alt/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
-| Comando | Cosa fa |
+| Command | What it does |
 |---|---|
-| `/vibewarden:scan` | Esegue la scansione e ti riassume i problemi in parole semplici. Non modifica nulla. |
-| `/vibewarden:fix [numero]` | Corregge **un** problema alla volta: spiega cosa cambierà, aspetta il tuo "sì", poi riesegue la scansione per verificare. |
+| `/vibewarden:scan` | Runs the scan and sums up the problems in plain words. It changes nothing. |
+| `/vibewarden:fix [number]` | Fixes **one** problem at a time: explains what will change, waits for your "yes", then scans again to check. |
 
-## Blocca i segreti prima del commit
+## Block secrets before the commit
 
 ```bash
 npx github:barinaalessandro498-alt/vibewarden install-hook
 ```
 
-Da quel momento ogni `git commit` che contiene un segreto o un file `.env` viene fermato. Il controllo guarda **solo i file in stage**, non usa la rete ed è istantaneo.
+From then on every `git commit` that contains a secret or a `.env` file is stopped. The check looks **only at staged files**, uses no network and is instant.
 
-- Se hai già un hook pre-commit, il tuo resta com'è: il controllo viene aggiunto in testa e `uninstall-hook` lo ripristina identico.
-- Con husky VibeWarden non modifica nulla e ti mostra la riga da aggiungere.
-- Se VibeWarden non è raggiungibile (per esempio offline), il commit **passa** con un avviso: meglio un controllo saltato che un commit impossibile.
+- If you already have a pre-commit hook, yours stays as it is: the check is added at the top and `uninstall-hook` restores it exactly.
+- With husky VibeWarden changes nothing and shows you the line to add.
+- If VibeWarden cannot be reached (for example offline), the commit **goes through** with a warning: better a skipped check than a commit that cannot be made.
 
 ## GitHub Action
 
 ```yaml
 # .github/workflows/vibewarden.yml
-name: Sicurezza
+name: Security
 on: [push, pull_request]
 permissions:
   contents: read
@@ -152,117 +158,118 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.2.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
 ```
 
-Il job fallisce se trova problemi gravi. Con una licenza Pro carica i risultati in **GitHub Code Scanning** e pubblica un **commento riassuntivo sulla pull request**. Il commento contiene solo titoli e posizioni, mai estratti o anteprime dei segreti. Tutti i dettagli sono in [docs/github-action.md](docs/github-action.md).
+The job fails if it finds serious problems. It can also upload the results to **GitHub Code Scanning** and post a **summary comment on the pull request**, for free. The comment holds only titles and locations, never excerpts or secret previews. All the details are in [docs/github-action.md](docs/github-action.md).
 
-## Controllo del tuo sito (Pro)
+## Checking your published site
 
-Oltre al codice, VibeWarden può controllare il sito **già pubblicato**: file `.env` o `.git` scaricabili, segreti nel JavaScript, source map, intestazioni di sicurezza, cookie di sessione, certificato HTTPS.
+Besides the code, VibeWarden can check the site **already online**: downloadable `.env` or `.git` files, secrets in the JavaScript, source maps, security headers, session cookies, HTTPS certificate.
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden init          # nella cartella del progetto
-# pubblica il sito con il file public/.well-known/vibewarden.txt appena creato
-npx github:barinaalessandro498-alt/vibewarden scan-url https://ilmiosito.it
+npx github:barinaalessandro498-alt/vibewarden init          # in the project folder
+# publish the site with the public/.well-known/vibewarden.txt file just created
+npx github:barinaalessandro498-alt/vibewarden scan-url https://mysite.com
 ```
 
-Le regole, scritte nel codice e non disattivabili:
+The rules, written in the code and impossible to switch off:
 
-- **Solo siti tuoi.** La scansione parte solo se il sito espone il file di verifica generato da `init` sul **tuo** computer. Sul sito c'è solo un hash: chi lo legge non può usarlo per scansionarti.
-- **Solo controlli passivi.** Solo richieste GET normali, nessun tentativo di attacco o di login, al massimo 50 richieste e una al secondo, con un User-Agent che rimanda a una pagina che spiega chi siamo.
-- **Un solo dominio.** Nessuna richiesta a CDN o siti di terzi, nessun redirect seguito verso altri domini, nessun indirizzo di rete privato (protezione SSRF anche contro il DNS rebinding).
+- **Only your own sites.** The scan starts only if the site exposes the verification file created by `init` on **your** computer. The site only holds a hash: whoever reads it cannot use it to scan you.
+- **Only passive checks.** Only normal GET requests, no attack or login attempts, at most 50 requests and one per second, with a User-Agent pointing to a page that explains who we are.
+- **One domain only.** No requests to CDNs or third-party sites, no redirects followed to other domains, no private network addresses (SSRF protection, DNS rebinding included).
 
-## Free e Pro
+## Free and Pro
+
+Every check and every report is free, with no limits. Pro is for those who **deliver apps to clients** and want a report to hand over.
 
 | | Free | Pro |
 |---|:---:|:---:|
-| Scansione del codice (segreti, .env, Supabase, Firebase, dipendenze, API, CORS) | ✅ | ✅ |
-| Report nel terminale e JSON, `fix-prompts.md` | ✅ | ✅ |
-| Plugin per Claude Code, hook pre-commit, GitHub Action | ✅ | ✅ |
-| 7 controlli avanzati Supabase e Firebase | | ✅ |
-| Report HTML | | ✅ |
-| SARIF per GitHub Code Scanning e commento sulle PR | | ✅ |
-| Controllo del sito pubblicato (`scan-url`) | | ✅ |
-
-La parte Free è open source con licenza MIT. Pro si attiva con una chiave di licenza:
+| All 50 checks (code, Supabase, Firebase, dependencies, published site) | ✅ | ✅ |
+| Terminal, JSON, HTML and SARIF reports, `fix-prompts.md` | ✅ | ✅ |
+| Claude Code plugin, pre-commit hook, GitHub Action, PR comments | ✅ | ✅ |
+| HTML report with **your brand** (name and logo) and **your client's name**, without VibeWarden's mark, ready to print as PDF | | ✅ |
+| Priority email support | | ✅ |
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden activate <chiave>
+npx github:barinaalessandro498-alt/vibewarden scan --html --brand "Rossi Studio" --brand-logo logo.png --client "Pizzeria Mario"
 ```
 
-La licenza viene verificata con Lemon Squeezy e poi funziona **offline per 30 giorni**. In CI basta impostare il secret `VIBEWARDEN_LICENSE`.
+The code is open source under the MIT licence. Pro is activated with a licence key (`vibewarden activate <key>`), checked with Lemon Squeezy and then valid **offline for 30 days**.
 
-## Riferimento dei comandi
+## Command reference
 
-Con npx anteponi `npx github:barinaalessandro498-alt/vibewarden` al posto di `vibewarden`, oppure installalo una volta con `npm install -g github:barinaalessandro498-alt/vibewarden`.
+With npx, put `npx github:barinaalessandro498-alt/vibewarden` in place of `vibewarden`, or install it once with `npm install -g github:barinaalessandro498-alt/vibewarden`.
 
 ```text
-vibewarden scan [cartella]          Analizza un progetto (default: la cartella corrente)
-  --fail-on <gravità>                critica | alta | media | bassa | nessuna (default: alta)
-  --offline                          Nessuna chiamata di rete
-  --no-history                       Non analizzare gli ultimi 20 commit
-  --json                             Stampa il report JSON
-  --report <file> / --no-report      Percorso del report JSON, o niente report
-  --prompts <file> / --no-prompts    Percorso di fix-prompts.md, o niente prompt
-  --staged                           Solo i file in stage (lo usa l'hook)
-  --html, --sarif, --pr-comment      Funzioni Pro
+vibewarden scan [folder]            Scans a project (default: the current folder)
+  --fail-on <severity>               critical | high | medium | low | none (default: high)
+  --offline                          No network calls
+  --no-history                       Do not scan the last 20 commits
+  --json                             Print the JSON report
+  --report <file> / --no-report      Path of the JSON report, or no report
+  --prompts <file> / --no-prompts    Path of fix-prompts.md, or no prompts
+  --html, --sarif, --pr-comment      HTML report, SARIF file, PR comment
+  --staged                           Staged files only (used by the hook)
+  --brand, --brand-logo, --client    Your brand in the HTML report (Pro)
 
 vibewarden install-hook | uninstall-hook
 vibewarden init | scan-url <url>
-vibewarden activate <chiave> | license | deactivate
+vibewarden activate <key> | license | deactivate
+
+Every command: --lang en | it
 ```
 
-**Codici di uscita:** `0` ok, `1` problemi sopra la soglia di `--fail-on`, `2` errore, `3` commit da bloccare (solo con `--staged`).
+**Exit codes:** `0` ok, `1` problems above the `--fail-on` threshold, `2` error, `3` commit to block (only with `--staged`).
 
-Requisiti: **Node.js 22** o successivo e **git** (VibeWarden si scarica da GitHub: la prima esecuzione richiede circa un minuto, poi resta in cache). Funziona su Windows, macOS e Linux.
+Requirements: **Node.js 22** or later and **git** (VibeWarden is downloaded from GitHub: the first run takes about a minute, then it stays cached). Works on Windows, macOS and Linux.
 
-## Privacy e rete
+## Privacy and network
 
-| Quando | Verso | Cosa viene inviato |
+| When | To | What is sent |
 |---|---|---|
-| `scan` (si spegne con `--offline`) | api.osv.dev | Nomi e versioni dei pacchetti. Mai codice. |
-| `activate`, e una volta ogni 30 giorni con Pro | api.lemonsqueezy.com | La chiave di licenza e un nome di istanza casuale |
-| `--pr-comment` (solo in GitHub Actions) | API di GitHub | Il riepilogo, con il token del tuo repository |
-| `scan-url` | Solo il tuo sito verificato | Richieste GET, come un normale browser |
+| `scan` (turn it off with `--offline`) | api.osv.dev | Package names and versions. Never code. |
+| `activate`, and once every 30 days with Pro | api.lemonsqueezy.com | The licence key and a random instance name |
+| `--pr-comment` (only in GitHub Actions) | GitHub API | The summary, with your repository's token |
+| `scan-url` | Only your verified site | GET requests, like a normal browser |
 
-Nient'altro. Nessuna telemetria, nessun server di VibeWarden.
+Nothing else. No telemetry, no VibeWarden servers.
 
-## Domande frequenti
+## FAQ
 
-**È un falso allarme, come lo zittisco?**
-Aggiungi un commento `vibewarden-ignore` sulla riga, oppure su una riga di solo commento appena sopra. Con `vibewarden-ignore SEC001` escludi una sola regola. Il numero di problemi esclusi viene sempre mostrato nel riepilogo, così nessuno li nasconde senza che si veda.
+**It is a false alarm, how do I silence it?**
+Add a `vibewarden-ignore` comment on the line, or on a comment-only line right above it. `vibewarden-ignore SEC001` excludes a single rule. The number of excluded problems is always shown in the summary, so nobody hides them without it being visible.
 
-**Ho tolto la chiave dal codice: sono a posto?**
-No. Una chiave finita in un commit, in una build pubblicata o in un repository pubblico va considerata compromessa: **rigenerala** dal pannello del servizio. VibeWarden te lo ricorda in ogni prompt.
+**I removed the key from the code: am I safe?**
+No. A key that ended up in a commit, a published build or a public repository must be considered compromised: **rotate it** from the service's dashboard. VibeWarden reminds you in every prompt.
 
-**Perché alcune API sono "da verificare"?**
-Senza eseguire il codice non si può sapere con certezza se una route è protetta, per esempio da un middleware in un altro file. Quei problemi pesano la metà nel punteggio e il prompt chiede all'AI di verificare prima di modificare.
+**Why are some APIs "to verify"?**
+Without running the code you cannot know for sure whether a route is protected, for example by a middleware in another file. Those problems weigh half in the score and the prompt asks the AI to verify before changing anything.
 
-**Sostituisce un penetration test?**
-No. VibeWarden trova gli errori più comuni delle app fatte in fretta. Un punteggio alto è un buon segno, non una certificazione.
+**Does it replace a penetration test?**
+No. VibeWarden finds the most common mistakes of apps built in a hurry. A high score is a good sign, not a certification.
 
-## Limiti
+## Limits
 
-- L'analisi è statica, basata su schemi: vede ciò che è scritto nei file, non ciò che succede quando l'app gira.
-- La cronologia git analizzata è quella degli ultimi 20 commit.
-- File sopra 1 MB e righe minificate oltre 5.000 caratteri vengono saltati (i lockfile sono letti fino a 50 MB).
-- `bun.lock` non è ancora supportato. Le vulnerabilità che hanno solo un punteggio CVSS v4 ricevono gravità "media".
+- The analysis is static and pattern-based: it sees what is written in the files, not what happens when the app runs.
+- The git history scanned is the last 20 commits.
+- Files over 1 MB and minified lines over 5,000 characters are skipped (lockfiles are read up to 50 MB).
+- `bun.lock` is not supported yet. Vulnerabilities that only have a CVSS v4 score get "medium" severity.
 
-## Sviluppo
+## Development
 
 ```bash
 npm install
-npm test            # 226 test, nessuna rete necessaria
-npm run bench       # banco di prova: precisione e richiamo sui segreti
+npm test            # 237 tests, no network needed
+npm run bench       # test bench: precision and recall on secrets
 npm run build
-npm run demo        # crea demo/vulnerable-app, un'app volutamente vulnerabile
+npm run demo        # creates demo/vulnerable-app, a deliberately vulnerable app
 node dist/cli.js scan demo/vulnerable-app
-npm run docs:rules  # rigenera docs/rules.md dal catalogo
+npm run docs:rules  # regenerates docs/rules.md and docs/rules.it.md from the catalog
 ```
 
-I test non contengono nessun segreto reale né in formato riconoscibile: i segreti finti vengono composti a runtime. Lo stesso vale per la [demo](demo/README.md).
+The tests contain no real secret, not even one in a recognisable format: the fake secrets are composed at runtime. The same goes for the [demo](demo/README.md).
 
-## Licenza
+## Licence
 
 [MIT](LICENSE).

@@ -1,13 +1,15 @@
-# VibeWarden nella GitHub Action
+# VibeWarden in GitHub Actions
 
-L'Action esegue la scansione a ogni push e pull request, **nel runner del tuo repository**: il codice non viene inviato a nessun servizio di VibeWarden.
+*Versione italiana: [github-action.it.md](github-action.it.md)*
 
-## Configurazione minima (gratis)
+The Action runs the scan on every push and pull request, **in your repository's runner**: the code is not sent to any VibeWarden service. Everything below is free.
 
-Crea `.github/workflows/vibewarden.yml`:
+## Minimal setup
+
+Create `.github/workflows/vibewarden.yml`:
 
 ```yaml
-name: Sicurezza
+name: Security
 on:
   push:
     branches: [main]
@@ -22,22 +24,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 21 # serve al controllo degli ultimi 20 commit
-      - uses: barinaalessandro498-alt/vibewarden@v0.2.0
+          fetch-depth: 21 # needed to check the last 20 commits
+      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
 ```
 
-Il job fallisce se trova problemi di gravità **alta** o **critica**. Puoi cambiare la soglia con `fail-on`.
+The job fails if it finds **high** or **critical** problems. You can change the threshold with `fail-on`.
 
-## Con licenza Pro: Code Scanning e commento sulla PR
+## Code Scanning and pull request comment
 
-1. Repository → **Settings → Secrets and variables → Actions → New repository secret**: nome `VIBEWARDEN_LICENSE`, valore la tua chiave.
-2. Aggiungi i permessi e la licenza al workflow:
+Add the permissions and turn the two outputs on:
 
 ```yaml
 permissions:
   contents: read
-  security-events: write # caricamento SARIF in Code Scanning
-  pull-requests: write   # commento riassuntivo sulla PR
+  security-events: write # SARIF upload to Code Scanning
+  pull-requests: write   # summary comment on the PR
 
 jobs:
   vibewarden:
@@ -46,27 +47,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.2.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.3.0
         with:
-          license: ${{ secrets.VIBEWARDEN_LICENSE }}
+          upload-sarif: 'true'
+          pr-comment: 'true'
 ```
 
-In CI la licenza viene solo **validata** con Lemon Squeezy a ogni esecuzione: non consuma attivazioni.
+## Options
 
-## Opzioni
-
-| Input | Default | Significato |
+| Input | Default | Meaning |
 |---|---|---|
-| `path` | `.` | Cartella da analizzare |
-| `fail-on` | `alta` | `critica`, `alta`, `media`, `bassa` oppure `nessuna` (non fallisce mai) |
-| `license` | vuoto | Chiave Pro, sempre da un secret |
-| `upload-sarif` | `true` | Carica i risultati in Code Scanning (Pro) |
-| `pr-comment` | `true` | Commento riassuntivo sulla PR (Pro) |
-| `version` | `0.2.0` | Versione del pacchetto npm `vibewarden` |
+| `path` | `.` | Folder to scan |
+| `fail-on` | `high` | `critical`, `high`, `medium`, `low` or `none` (never fails) |
+| `upload-sarif` | `false` | Upload the results to Code Scanning |
+| `pr-comment` | `false` | Summary comment on the PR |
+| `lang` | `en` | Language of the comment and of the messages (`en` or `it`) |
+| `version` | `0.3.0` | VibeWarden version to run (a tag of this repository) |
 
-## Da sapere
+## Good to know
 
-- **Repository privati:** il caricamento in Code Scanning richiede GitHub Code Security (servizio GitHub a pagamento). Senza, quel passaggio fallisce senza bloccare il job e il commento sulla PR funziona comunque.
-- **PR da fork:** GitHub non passa i secret e dà un token in sola lettura, quindi la scansione gira in modalità gratuita e senza commento.
-- **Cosa compare nel commento:** solo titoli e posizioni dei problemi. Estratti e anteprime dei segreti non vengono pubblicati, perché nei repository pubblici il commento è visibile a tutti.
-- **Rete:** dal runner partono solo le richieste a npm (per scaricare VibeWarden), a OSV.dev (nomi e versioni dei pacchetti), a Lemon Squeezy (validazione della licenza) e alle API di GitHub (commento).
+- **Private repositories:** uploading to Code Scanning needs GitHub Code Security (a paid GitHub service). Without it, that step fails without blocking the job, and the PR comment still works.
+- **PRs from forks:** GitHub gives them a read-only token, so the scan runs but without a comment.
+- **What the comment shows:** only titles and locations of the problems. Excerpts and secret previews are never published, because in public repositories the comment is visible to everyone.
+- **Network:** the runner only contacts GitHub (to download VibeWarden and post the comment) and OSV.dev (package names and versions).

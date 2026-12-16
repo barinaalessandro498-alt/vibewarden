@@ -1,7 +1,7 @@
 {
   "name": "vibewarden",
-  "version": "0.2.0",
-  "description": "Trova i problemi di sicurezza nelle app create con l'AI. Tutto in locale: il tuo codice non lascia mai il tuo computer.",
+  "version": "0.3.0",
+  "description": "Finds security problems in apps built with AI. Everything runs locally: your code never leaves your computer.",
   "license": "MIT",
   "homepage": "https://vibewarden.pages.dev",
   "repository": {

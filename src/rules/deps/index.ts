@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import path from 'node:path';
 import { makeFinding } from '../../core/finding.ts';
 import { LIMITS } from '../../core/limits.ts';
@@ -44,7 +45,7 @@ export async function checkDependencies(
     if (base === 'package.json') {
       if (!hasLockfile(file.path, paths)) {
         findings.push(
-          makeFinding('DEP003', { file: file.path, evidence: 'Nessun lockfile in questa cartella o in quelle superiori.' }),
+          makeFinding('DEP003', { file: file.path, evidence: tr('No lockfile in this folder or in the ones above it.', 'Nessun lockfile in questa cartella o in quelle superiori.') }),
         );
       }
       continue;
@@ -54,7 +55,7 @@ export async function checkDependencies(
     if (!parser && !isRequirements) continue;
     const content = readText(file.absPath, file.size, LIMITS.maxLockfileBytes);
     if (content === null) {
-      warnings.push({ code: 'lockfile-unreadable', message: `${file.path} non è stato letto (troppo grande o illeggibile).` });
+      warnings.push({ code: 'lockfile-unreadable', message: tr(`${file.path} was not read (too large or unreadable).`, `${file.path} non è stato letto (troppo grande o illeggibile).`) });
       continue;
     }
     contents.set(file.path, content);
@@ -79,7 +80,7 @@ export async function checkDependencies(
 
   if (deps.length === 0) return findings;
   if (options.offline) {
-    warnings.push({ code: 'offline', message: 'Modalità offline: vulnerabilità delle dipendenze non controllate.' });
+    warnings.push({ code: 'offline', message: tr('Offline mode: dependency vulnerabilities not checked.', 'Modalità offline: vulnerabilità delle dipendenze non controllate.') });
     return findings;
   }
 
@@ -87,10 +88,10 @@ export async function checkDependencies(
   try {
     results = await queryOsv(deps, options.userAgent);
   } catch (err) {
-    const reason = err instanceof Error ? err.message : 'errore sconosciuto';
+    const reason = err instanceof Error ? err.message : tr('unknown error', 'errore sconosciuto');
     warnings.push({
       code: 'osv-unavailable',
-      message: `Impossibile contattare OSV.dev (${reason}): vulnerabilità delle dipendenze non controllate.`,
+      message: tr(`Could not reach OSV.dev (${reason}): dependency vulnerabilities not checked.`, `Impossibile contattare OSV.dev (${reason}): vulnerabilità delle dipendenze non controllate.`),
     });
     return findings;
   }
@@ -125,8 +126,8 @@ export async function checkDependencies(
         line: findDependencyLine(content, dep),
         evidence:
           `${dep.name}@${dep.version}: ${idsText}` +
-          (fixed ? ` · corretta in ${fixed}` : '') +
-          (dep.dev ? ' · solo sviluppo' : ''),
+          (fixed ? tr(` · fixed in ${fixed}`, ` · corretta in ${fixed}`) : '') +
+          (dep.dev ? tr(' · development only', ' · solo sviluppo') : ''),
         severity,
         details,
       }),

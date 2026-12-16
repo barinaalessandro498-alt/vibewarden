@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -69,6 +70,6 @@ function ensureIgnored(dir: string): boolean {
   const current = existsSync(gitignore) ? readFileSync(gitignore, 'utf8') : '';
   if (/^\/?\.vibewarden\/?\s*$/m.test(current)) return false;
   const prefix = current.length === 0 ? '' : current.endsWith('\n') ? '\n' : '\n\n';
-  appendFileSync(gitignore, `${prefix}# chiave locale di vibewarden: non pubblicarla\n.vibewarden/\n`, 'utf8');
+  appendFileSync(gitignore, `${prefix}${tr('# local vibewarden key: do not publish it', '# chiave locale di vibewarden: non pubblicarla')}\n.vibewarden/\n`, 'utf8');
   return true;
 }

@@ -1,5 +1,6 @@
+import { formatNumber, tr } from '../core/i18n.ts';
 import { styleText } from 'node:util';
-import type { Finding, Severity } from '../core/types.ts';
+import { SEVERITY_EN, severityLabel, type Finding, type Severity } from '../core/types.ts';
 import type { ScanResult } from '../scan.ts';
 import { countBySeverity } from './json.ts';
 
@@ -18,64 +19,80 @@ interface TerminalOptions {
   staged?: boolean;
 }
 
-const LABEL: Record<Severity, { text: string; style: Style }> = {
-  critical: { text: ' CRITICA ', style: ['bgRed', 'white', 'bold'] },
-  high: { text: ' ALTA ', style: ['red', 'bold'] },
-  medium: { text: ' MEDIA ', style: ['yellow', 'bold'] },
-  low: { text: ' BASSA ', style: ['cyan'] },
+const STYLE: Record<Severity, Style> = {
+  critical: ['bgRed', 'white', 'bold'],
+  high: ['red', 'bold'],
+  medium: ['yellow', 'bold'],
+  low: ['cyan'],
 };
 
-const PLURAL: Record<Severity, [string, string]> = {
+const PLURAL_IT: Record<Severity, [string, string]> = {
   critical: ['critica', 'critiche'],
   high: ['alta', 'alte'],
   medium: ['media', 'medie'],
   low: ['bassa', 'basse'],
 };
 
+/** "3 critiche" / "3 critical": in inglese l'aggettivo non cambia al plurale. */
+function countLabel(s: Severity, n: number): string {
+  return `${n} ${tr(SEVERITY_EN[s], PLURAL_IT[s][n === 1 ? 0 : 1])}`;
+}
+
 export function renderTerminal(result: ScanResult, opts: TerminalOptions): string {
   const c = (style: Style, text: string) => (opts.color ? styleText(style, text) : text);
   const out: string[] = [];
-  const seconds = (result.durationMs / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 });
+  const seconds = formatNumber(result.durationMs / 1000);
 
   if (opts.staged) {
     if (result.findings.length === 0) {
-      const where = result.filesScanned === 1 ? 'nel file in stage' : `nei ${result.filesScanned} file in stage`;
-      return `${c('green', `vibewarden: nessun segreto ${where}.`)}\n`;
+      const where =
+        result.filesScanned === 1
+          ? tr('in the staged file', 'nel file in stage')
+          : tr(`in the ${result.filesScanned} staged files`, `nei ${result.filesScanned} file in stage`);
+      return `${c('green', tr(`vibewarden: no secrets ${where}.`, `vibewarden: nessun segreto ${where}.`))}\n`;
     }
-    out.push('', c('bold', `VibeWarden · controllo pre-commit su ${result.filesScanned} file in stage`), '');
+    out.push('', c('bold', tr(`VibeWarden · pre-commit check on ${result.filesScanned} staged files`, `VibeWarden · controllo pre-commit su ${result.filesScanned} file in stage`)), '');
     for (const f of result.findings) out.push(...renderFinding(f, c));
-    for (const w of result.warnings) out.push(c('yellow', `Avviso: ${w.message}`));
+    for (const w of result.warnings) out.push(c('yellow', `${tr('Warning', 'Avviso')}: ${w.message}`));
     return `${out.join('\n')}\n`;
   }
 
   out.push('');
-  const subject = result.target === 'url' ? 'sito' : 'progetto';
-  const unit = result.target === 'url' ? 'richieste al sito' : 'file analizzati';
+  const subject = result.target === 'url' ? tr('site', 'sito') : tr('project', 'progetto');
+  const unit = result.target === 'url' ? tr('requests to the site', 'richieste al sito') : tr('files scanned', 'file analizzati');
   out.push(
     `${c('bold', `VibeWarden ${opts.version}`)} · ${subject} ${c('bold', `"${result.projectName}"`)} · ` +
       `${result.filesScanned} ${unit} in ${seconds} s`,
   );
   out.push('');
-  out.push(`Punteggio: ${scoreText(result.score, c)}`);
+  out.push(`${tr('Score', 'Punteggio')}: ${scoreText(result.score, c)}`);
   out.push('');
 
   if (result.findings.length === 0) {
-    out.push(c('green', 'Nessun problema trovato dai controlli eseguiti.'));
-    out.push(c('dim', '(Non è una garanzia di sicurezza totale: alcuni problemi si vedono solo con altri strumenti.)'));
+    out.push(c('green', tr('No problems found by the checks that ran.', 'Nessun problema trovato dai controlli eseguiti.')));
+    out.push(
+      c(
+        'dim',
+        tr(
+          '(This is not a guarantee of total security: some problems only show up with other tools.)',
+          '(Non è una garanzia di sicurezza totale: alcuni problemi si vedono solo con altri strumenti.)',
+        ),
+      ),
+    );
   }
   for (const f of result.findings) out.push(...renderFinding(f, c));
 
   const counts = countBySeverity(result.findings);
-  const summary = (Object.keys(counts) as Severity[])
-    .map((s) => `${counts[s]} ${PLURAL[s][counts[s] === 1 ? 0 : 1]}`)
-    .join(' · ');
-  out.push(`Riepilogo: ${summary}`);
-  if (result.ignored) out.push(c('yellow', `${result.ignored} problemi esclusi con commenti vibewarden-ignore.`));
+  const summary = (Object.keys(counts) as Severity[]).map((s) => countLabel(s, counts[s])).join(' · ');
+  out.push(`${tr('Summary', 'Riepilogo')}: ${summary}`);
+  if (result.ignored) {
+    out.push(c('yellow', tr(`${result.ignored} problems excluded with vibewarden-ignore comments.`, `${result.ignored} problemi esclusi con commenti vibewarden-ignore.`)));
+  }
 
-  for (const w of result.warnings) out.push(c('yellow', `Avviso: ${w.message}`));
-  if (opts.reportPath) out.push(c('dim', `Report JSON: ${opts.reportPath}`));
+  for (const w of result.warnings) out.push(c('yellow', `${tr('Warning', 'Avviso')}: ${w.message}`));
+  if (opts.reportPath) out.push(c('dim', `${tr('JSON report', 'Report JSON')}: ${opts.reportPath}`));
   if (opts.promptsPath && result.findings.length > 0) {
-    out.push(c('bold', `Prompt di correzione pronti da incollare in Claude Code o Cursor: ${opts.promptsPath}`));
+    out.push(c('bold', tr(`Fix prompts ready to paste into Claude Code or Cursor: ${opts.promptsPath}`, `Prompt di correzione pronti da incollare in Claude Code o Cursor: ${opts.promptsPath}`)));
   }
   for (const line of opts.extraOutputs ?? []) out.push(c('dim', line));
   if (opts.proHint) out.push(c('dim', opts.proHint));
@@ -84,13 +101,13 @@ export function renderTerminal(result: ScanResult, opts: TerminalOptions): strin
 }
 
 function renderFinding(f: Finding, c: (style: Style, text: string) => string): string[] {
-  const label = LABEL[f.severity];
+  const label = { text: ` ${severityLabel(f.severity).toUpperCase()} `, style: STYLE[f.severity] };
   const where = `${f.file}${f.line ? `:${f.line}` : ''}${f.commit ? ` (commit ${f.commit})` : ''}`;
   const lines = [
-    `${c(label.style, label.text)} ${c('dim', f.ruleId)} ${c('bold', f.title)}${f.needsReview ? c('yellow', ' [da verificare]') : ''}`,
+    `${c(label.style, label.text)} ${c('dim', f.ruleId)} ${c('bold', f.title)}${f.needsReview ? c('yellow', tr(' [to verify]', ' [da verificare]')) : ''}`,
     `   ${c('underline', where)}`,
   ];
-  if (f.secret) lines.push(`   Segreto: ${f.secret.masked} (${f.secret.type})`);
+  if (f.secret) lines.push(`   ${tr('Secret', 'Segreto')}: ${f.secret.masked} (${f.secret.type})`);
   lines.push(`   ${c('dim', `> ${f.evidence}`)}`);
   lines.push(`   ${f.risk}`);
   lines.push('');
@@ -100,7 +117,7 @@ function renderFinding(f: Finding, c: (style: Style, text: string) => string): s
 function scoreText(score: number, c: (style: Style, text: string) => string): string {
   const filled = Math.round(score / 5);
   const bar = '█'.repeat(filled) + '░'.repeat(20 - filled);
-  if (score >= 80) return c(['green', 'bold'], `${score}/100 ${bar} buono`);
-  if (score >= 50) return c(['yellow', 'bold'], `${score}/100 ${bar} da migliorare`);
-  return c(['red', 'bold'], `${score}/100 ${bar} a rischio`);
+  if (score >= 80) return c(['green', 'bold'], `${score}/100 ${bar} ${tr('good', 'buono')}`);
+  if (score >= 50) return c(['yellow', 'bold'], `${score}/100 ${bar} ${tr('needs work', 'da migliorare')}`);
+  return c(['red', 'bold'], `${score}/100 ${bar} ${tr('at risk', 'a rischio')}`);
 }

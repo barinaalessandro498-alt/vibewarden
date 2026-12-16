@@ -1,44 +1,46 @@
-# Come si calcola il punteggio
+# How the score is calculated
 
-Il punteggio va da **0** (molto a rischio) a **100** (nessun problema trovato).
-L'implementazione è in `src/core/score.ts`: se cambia la formula, va aggiornato anche questo file.
+*Versione italiana: [scoring.it.md](scoring.it.md)*
+
+The score goes from **0** (very much at risk) to **100** (no problems found).
+The implementation is in `src/core/score.ts`: if the formula changes, this file must be updated too.
 
 ## Formula
 
 ```
-punteggio = max(0, arrotonda(100 − somma delle penalità))
+score = max(0, round(100 − sum of penalties))
 ```
 
-| Gravità | Penalità |
+| Severity | Penalty |
 |---|---|
-| critica | 30 |
-| alta | 12 |
-| media | 4 |
-| bassa | 1 |
+| critical | 30 |
+| high | 12 |
+| medium | 4 |
+| low | 1 |
 
-Correzioni applicate alla penalità di ogni problema:
+Adjustments applied to each problem's penalty:
 
-1. **Ripetizioni.** La prima occorrenza di una regola conta per intero, ogni occorrenza successiva della stessa regola vale il **50%**. Così venti file di log non pesano come venti problemi diversi.
-2. **Da verificare.** I problemi trovati con un'euristica (marcati "da verificare") pesano il **50%**.
-3. **Tetto per i critici.** Se c'è almeno un problema critico, il punteggio non supera **40**, anche se è l'unico problema. Un segreto pubblicato è grave a prescindere da quanto sia pulito il resto.
+1. **Repeats.** The first occurrence of a rule counts in full, every further occurrence of the same rule counts **50%**. That way twenty log files do not weigh like twenty different problems.
+2. **To verify.** Problems found by a heuristic (marked "to verify") count **50%**.
+3. **Cap for criticals.** If there is at least one critical problem, the score cannot go above **40**, even if it is the only problem. A published secret is serious no matter how clean the rest is.
 
-## Fasce
+## Bands
 
-| Punteggio | Giudizio |
+| Score | Verdict |
 |---|---|
-| 80-100 | buono |
-| 50-79 | da migliorare |
-| 0-49 | a rischio |
+| 80-100 | good |
+| 50-79 | needs work |
+| 0-49 | at risk |
 
-## Esempi
+## Examples
 
-| Problemi trovati | Calcolo | Punteggio |
+| Problems found | Calculation | Score |
 |---|---|---|
-| nessuno | 100 | 100 |
-| 1 bassa | 100 − 1 | 99 |
-| 2 medie (stessa regola) | 100 − 4 − 2 | 94 |
-| 1 alta + 1 media | 100 − 12 − 4 | 84 |
-| 1 critica | 100 − 30 = 70, tetto 40 | 40 |
-| 2 critiche (regole diverse) + 1 alta | 100 − 30 − 30 − 12 = 28 | 28 |
+| none | 100 | 100 |
+| 1 low | 100 − 1 | 99 |
+| 2 medium (same rule) | 100 − 4 − 2 | 94 |
+| 1 high + 1 medium | 100 − 12 − 4 | 84 |
+| 1 critical | 100 − 30 = 70, capped at 40 | 40 |
+| 2 critical (different rules) + 1 high | 100 − 30 − 30 − 12 = 28 | 28 |
 
-Il punteggio è un indicatore per confrontare le scansioni nel tempo, non una certificazione di sicurezza.
+The score is an indicator for comparing scans over time, not a security certification.

@@ -1,3 +1,4 @@
+import { tr } from '../core/i18n.ts';
 import path from 'node:path';
 import { makeFinding } from '../core/finding.ts';
 import { LIMITS } from '../core/limits.ts';
@@ -21,16 +22,16 @@ export function checkDebugByName(file: ScanFile): Finding[] {
   if (!file.exposed) return [];
   const base = path.posix.basename(file.path);
   if (DB_FILE.test(base)) {
-    return [makeFinding('DBG001', { file: file.path, evidence: 'File di database nel progetto.' })];
+    return [makeFinding('DBG001', { file: file.path, evidence: tr('Database file in the project.', 'File di database nel progetto.') })];
   }
   if (DUMP_EXT.test(base) && file.size > LIMITS.maxFileBytes && !isSchemaFile(file.path)) {
-    return [makeFinding('DBG001', { file: file.path, evidence: 'File SQL molto grande (probabile dump).' })];
+    return [makeFinding('DBG001', { file: file.path, evidence: tr('Very large SQL file (probably a dump).', 'File SQL molto grande (probabile dump).') })];
   }
   if (DEBUG_NAME.test(base) || LOG_EXT.test(base)) {
-    return [makeFinding('DBG002', { file: file.path, evidence: 'File di log o di debug.' })];
+    return [makeFinding('DBG002', { file: file.path, evidence: tr('Log or debug file.', 'File di log o di debug.') })];
   }
   if (PUBLIC_MAP.test(file.path)) {
-    return [makeFinding('DBG003', { file: file.path, evidence: 'Source map in una cartella servita pubblicamente.' })];
+    return [makeFinding('DBG003', { file: file.path, evidence: tr('Source map in a publicly served folder.', 'Source map in una cartella servita pubblicamente.') })];
   }
   return [];
 }
@@ -39,7 +40,10 @@ export function checkDebugContent(file: ScanFile, content: string): Finding[] {
   if (!file.exposed || !DUMP_EXT.test(file.path) || isSchemaFile(file.path)) return [];
   const inserts = content.match(INSERT_LINE)?.length ?? 0;
   if (!DUMP_MARKER.test(content) && inserts < MIN_INSERTS_FOR_DUMP) return [];
-  const evidence = inserts === 1 ? 'Dump SQL con 1 riga INSERT.' : `Dump SQL con ${inserts} righe INSERT.`;
+  const evidence =
+    inserts === 1
+      ? tr('SQL dump with 1 INSERT row.', 'Dump SQL con 1 riga INSERT.')
+      : tr(`SQL dump with ${inserts} INSERT rows.`, `Dump SQL con ${inserts} righe INSERT.`);
   return [makeFinding('DBG001', { file: file.path, evidence })];
 }
 

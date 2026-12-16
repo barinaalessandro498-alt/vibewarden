@@ -1,3 +1,5 @@
+import { RULES_EN } from './catalog-en.ts';
+import { getLang } from './i18n.ts';
 import type { RuleMeta } from './types.ts';
 
 const RULES: RuleMeta[] = [
@@ -221,7 +223,6 @@ const RULES: RuleMeta[] = [
     severity: 'medium',
     category: 'supabase',
     needsReview: true,
-    pro: true,
     risk: 'La tabella ha una colonna che indica il proprietario (es. user_id), ma nessuna policy la confronta con l\'utente collegato (auth.uid()). Probabilmente ogni utente loggato può vedere o modificare i dati degli altri.',
   },
   {
@@ -229,7 +230,6 @@ const RULES: RuleMeta[] = [
     title: 'Bucket Supabase Storage pubblico',
     severity: 'medium',
     category: 'supabase',
-    pro: true,
     risk: 'Tutti i file di questo bucket sono scaricabili da chiunque abbia il link, senza login. Va bene per immagini pubbliche, non per documenti, avatar privati o allegati degli utenti.',
   },
   {
@@ -237,7 +237,6 @@ const RULES: RuleMeta[] = [
     title: 'Funzione security definer senza search_path',
     severity: 'medium',
     category: 'supabase',
-    pro: true,
     risk: 'La funzione gira con i permessi di chi l\'ha creata, di solito l\'amministratore. Senza un search_path fisso, un utente può farle usare oggetti del database creati da lui, con privilegi che non dovrebbe avere.',
   },
   {
@@ -245,7 +244,6 @@ const RULES: RuleMeta[] = [
     title: 'Vista Supabase che aggira la Row Level Security',
     severity: 'high',
     category: 'supabase',
-    pro: true,
     risk: 'Una vista nello schema public senza security_invoker legge le tabelle con i permessi del proprietario e ignora la RLS. Chiunque abbia la chiave pubblica può leggere dalla vista anche i dati che le policy dovrebbero nascondere.',
   },
   {
@@ -253,7 +251,6 @@ const RULES: RuleMeta[] = [
     title: 'Regole Firebase in "modalità test"',
     severity: 'high',
     category: 'firebase',
-    pro: true,
     risk: 'Le regole permettono a chiunque di leggere e scrivere fino a una certa data: è la configurazione di prova creata da Firebase. Fino alla scadenza il database è aperto a tutti, dopo l\'app smette di funzionare.',
   },
   {
@@ -261,7 +258,6 @@ const RULES: RuleMeta[] = [
     title: 'Regola Firebase che permette di scrivere ovunque',
     severity: 'high',
     category: 'firebase',
-    pro: true,
     risk: 'La regola con {document=**} vale per tutti i documenti di tutte le collezioni. Permettere la scrittura lì rende inutili le condizioni scritte per le singole collezioni, perché in Firebase basta una regola che dice sì.',
   },
   {
@@ -270,7 +266,6 @@ const RULES: RuleMeta[] = [
     severity: 'medium',
     category: 'firebase',
     needsReview: true,
-    pro: true,
     risk: 'La regola controlla solo che l\'utente abbia fatto login, non chi è. Chiunque crei un account sulla tua app (spesso basta un\'email) può leggere o modificare i dati di tutti.',
   },
   // --- Sito (scan-url, Pro) ---
@@ -279,7 +274,6 @@ const RULES: RuleMeta[] = [
     title: 'File .env scaricabile dal sito',
     severity: 'critical',
     category: 'web',
-    pro: true,
     risk: 'Chiunque può scaricare il file .env dal tuo sito digitando l\'indirizzo. Di solito contiene chiavi e password, che un malintenzionato usa subito per entrare nei tuoi servizi.',
   },
   {
@@ -287,7 +281,6 @@ const RULES: RuleMeta[] = [
     title: 'Cartella .git scaricabile dal sito',
     severity: 'high',
     category: 'web',
-    pro: true,
     risk: 'Dal tuo sito si può scaricare la cartella .git. Con strumenti gratuiti si ricostruisce tutto il codice sorgente, cronologia compresa, insieme a eventuali segreti dimenticati.',
   },
   {
@@ -295,7 +288,6 @@ const RULES: RuleMeta[] = [
     title: 'config.json pubblico con dati sensibili',
     severity: 'high',
     category: 'web',
-    pro: true,
     risk: 'Il file config.json è scaricabile da chiunque e contiene campi che sembrano chiavi o password. Un malintenzionato può usarli per accedere ai servizi collegati.',
   },
   {
@@ -303,7 +295,6 @@ const RULES: RuleMeta[] = [
     title: 'Segreto nel JavaScript del sito',
     severity: 'critical',
     category: 'web',
-    pro: true,
     risk: 'Il codice JavaScript scaricato dai visitatori contiene una chiave segreta. Chiunque apra il sito può trovarla con gli strumenti per sviluppatori e usarla a tuo nome.',
   },
   {
@@ -311,7 +302,6 @@ const RULES: RuleMeta[] = [
     title: 'Source map pubblica sul sito',
     severity: 'low',
     category: 'web',
-    pro: true,
     risk: 'Il sito pubblica le source map, che permettono di ricostruire il codice sorgente originale del frontend. Rendono molto più facile cercare punti deboli.',
   },
   {
@@ -319,7 +309,6 @@ const RULES: RuleMeta[] = [
     title: 'Manca la Content-Security-Policy',
     severity: 'medium',
     category: 'web',
-    pro: true,
     risk: 'Senza CSP il browser esegue qualsiasi script finisca nella pagina. Se un malintenzionato riesce a inserire codice (per esempio in un commento non filtrato), può rubare sessioni e dati degli utenti.',
   },
   {
@@ -327,7 +316,6 @@ const RULES: RuleMeta[] = [
     title: 'Manca HSTS (Strict-Transport-Security)',
     severity: 'medium',
     category: 'web',
-    pro: true,
     risk: 'Senza HSTS il browser accetta di aprire il sito anche senza cifratura. Su un Wi-Fi pubblico un malintenzionato può dirottare l\'utente sulla versione non protetta e leggere o modificare ciò che invia.',
   },
   {
@@ -335,7 +323,6 @@ const RULES: RuleMeta[] = [
     title: 'Il sito può essere incorniciato da altri siti',
     severity: 'low',
     category: 'web',
-    pro: true,
     risk: 'Senza X-Frame-Options o frame-ancestors un altro sito può mostrare il tuo dentro un riquadro invisibile. Così può far cliccare gli utenti su pulsanti a loro insaputa (clickjacking).',
   },
   {
@@ -343,7 +330,6 @@ const RULES: RuleMeta[] = [
     title: 'Manca X-Content-Type-Options',
     severity: 'low',
     category: 'web',
-    pro: true,
     risk: 'Senza questa intestazione il browser prova a indovinare il tipo dei file. Un file caricato dagli utenti può così essere eseguito come script nella tua pagina.',
   },
   {
@@ -351,7 +337,6 @@ const RULES: RuleMeta[] = [
     title: 'Manca Referrer-Policy',
     severity: 'low',
     category: 'web',
-    pro: true,
     risk: 'Senza Referrer-Policy l\'indirizzo completo delle tue pagine viene inviato ai siti esterni collegati. Se contiene token o dati personali nei parametri, finiscono a terzi.',
   },
   {
@@ -359,7 +344,6 @@ const RULES: RuleMeta[] = [
     title: 'Cookie di sessione senza protezioni',
     severity: 'medium',
     category: 'web',
-    pro: true,
     risk: 'Il cookie che tiene l\'utente collegato non ha tutte le protezioni (Secure, HttpOnly, SameSite). Può essere letto da script iniettati, viaggiare su connessioni non cifrate o essere usato da altri siti a nome dell\'utente.',
   },
   {
@@ -367,7 +351,6 @@ const RULES: RuleMeta[] = [
     title: 'Certificato HTTPS non valido',
     severity: 'critical',
     category: 'web',
-    pro: true,
     risk: 'Il browser mostra un avviso di sicurezza e la connessione non è garantita. Gli utenti potrebbero parlare con un impostore senza accorgersene, e molti abbandonano il sito.',
   },
   {
@@ -375,19 +358,25 @@ const RULES: RuleMeta[] = [
     title: 'Certificato HTTPS in scadenza',
     severity: 'high',
     category: 'web',
-    pro: true,
     risk: 'Il certificato scade a breve. Se non viene rinnovato in tempo, i browser mostreranno un avviso di sicurezza e il sito diventerà di fatto irraggiungibile.',
   },
 ];
 
 const BY_ID = new Map(RULES.map((rule) => [rule.id, rule]));
 
+/** La regola con titolo e spiegazione nella lingua attiva (l'italiano è qui sopra, l'inglese in catalog-en.ts). */
+function localized(rule: RuleMeta): RuleMeta {
+  if (getLang() === 'it') return rule;
+  const en = RULES_EN[rule.id];
+  return en ? { ...rule, title: en.title, risk: en.risk } : rule;
+}
+
 export function getRule(id: string): RuleMeta {
   const rule = BY_ID.get(id);
-  if (!rule) throw new Error(`Regola sconosciuta: ${id}`);
-  return rule;
+  if (!rule) throw new Error(`Unknown rule: ${id}`);
+  return localized(rule);
 }
 
 export function allRules(): readonly RuleMeta[] {
-  return RULES;
+  return RULES.map(localized);
 }

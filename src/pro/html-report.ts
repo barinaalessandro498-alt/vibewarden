@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
-import { SEVERITY_IT, type Finding, type Severity } from '../core/types.ts';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { getLang, tr } from '../core/i18n.ts';
+import { severityLabel, type Finding, type Severity } from '../core/types.ts';
 import { HOMEPAGE } from '../core/util.ts';
 import { renderPrompt } from '../report/fix-prompts.ts';
 import { countBySeverity } from '../report/json.ts';
@@ -11,9 +13,10 @@ const SCRIPT = `document.addEventListener('click', function (e) {
   var copy = e.target.closest('[data-copy]');
   if (copy) {
     var pre = document.getElementById(copy.getAttribute('data-copy'));
-    var done = function (label) { copy.textContent = label; setTimeout(function () { copy.textContent = 'Copia prompt'; }, 2500); };
-    var select = function () { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done('Selezionato: premi Ctrl+C'); };
-    if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(function () { done('Copiato'); }, select); else select();
+    var original = copy.textContent;
+    var done = function (label) { copy.textContent = label; setTimeout(function () { copy.textContent = original; }, 2500); };
+    var select = function () { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done(copy.getAttribute('data-selected')); };
+    if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(function () { done(copy.getAttribute('data-copied')); }, select); else select();
   }
   var filter = e.target.closest('[data-filter]');
   if (filter) {
@@ -55,47 +58,112 @@ details { margin-top: 8px; } summary { cursor: pointer; font-weight: 600; }
 .empty { color: var(--ok); font-weight: 600; }
 footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
 [hidden] { display: none !important; }
+.brand { display:flex; align-items:center; gap:14px; margin-bottom: 8px; }
+.brand img { max-height: 56px; max-width: 220px; }
+.brand .name { font-weight: 700; font-size: 1.1rem; }
+.client { margin: 0 0 4px; font-weight: 600; }
+@media print {
+  :root { --bg:#fff; --card:#fff; color-scheme: light; }
+  body { font-size: 12px; }
+  main { max-width: none; padding: 0; }
+  .filters, button, details { display: none !important; }
+  .finding, .summary { break-inside: avoid; }
+}
 `;
 
-const VERDICT = (score: number) => (score >= 80 ? 'buono' : score >= 50 ? 'da migliorare' : 'a rischio');
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 
-export function renderHtmlReport(result: ScanResult, version: string): string {
+function verdict(score: number): string {
+  return score >= 80 ? tr('good', 'buono') : score >= 50 ? tr('needs work', 'da migliorare') : tr('at risk', 'a rischio');
+}
+
+/** Marchio di chi consegna il report a un cliente (funzione Pro). Il logo è incorporato: il file HTML resta autonomo. */
+export interface ReportBrand {
+  name?: string;
+  /** data: URI dell'immagine. */
+  logo?: string;
+  client?: string;
+}
+
+const LOGO_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const MAX_LOGO_BYTES = 200 * 1024;
+
+export function loadBrand(input: { name?: string; logoFile?: string; client?: string }): ReportBrand {
+  const brand: ReportBrand = { name: clean(input.name), client: clean(input.client) };
+  if (input.logoFile) {
+    const type = LOGO_TYPES[path.extname(input.logoFile).toLowerCase()];
+    if (!type) throw new Error(tr('The logo must be a PNG, JPG or SVG file.', 'Il logo deve essere un file PNG, JPG o SVG.'));
+    let size: number;
+    try {
+      size = statSync(input.logoFile).size;
+    } catch {
+      throw new Error(tr(`Logo not found: ${input.logoFile}`, `Logo non trovato: ${input.logoFile}`));
+    }
+    if (size > MAX_LOGO_BYTES) throw new Error(tr('The logo is larger than 200 KB.', 'Il logo supera i 200 KB.'));
+    brand.logo = `data:${type};base64,${readFileSync(input.logoFile).toString('base64')}`;
+  }
+  return brand;
+}
+
+function clean(value: string | undefined): string | undefined {
+  const v = value?.trim().slice(0, 120);
+  return v ? v : undefined;
+}
+
+export function renderHtmlReport(result: ScanResult, version: string, brand?: ReportBrand): string {
   const counts = countBySeverity(result.findings);
-  const date = new Date().toLocaleString('it-IT');
+  const date = new Date().toLocaleString(getLang() === 'it' ? 'it-IT' : 'en-GB');
   const findings = result.findings.map((f, i) => renderFinding(f, i)).join('\n');
+  // Con il marchio il report è di chi lo consegna: VibeWarden resta solo nei metadati tecnici, non in evidenza.
+  const branded = Boolean(brand?.name || brand?.logo);
+  const by = branded ? (brand?.name ?? '') : 'VibeWarden';
+  const brandHeader = branded
+    ? `<div class="brand">${brand?.logo ? `<img src="${brand.logo}" alt="${esc(brand?.name ?? 'Logo')}">` : ''}${brand?.name ? `<span class="name">${esc(brand.name)}</span>` : ''}</div>`
+    : '';
+  const clientLine = brand?.client ? `<p class="client">${esc(tr(`Prepared for ${brand.client}`, `Preparato per ${brand.client}`))}</p>` : '';
+  const footer = branded
+    ? tr(
+        `Report prepared by ${esc(by)}. Secrets are shown only in masked form. The scan ran locally, with VibeWarden ${esc(version)}.`,
+        `Report a cura di ${esc(by)}. I segreti sono mostrati solo in forma mascherata. L'analisi è stata eseguita in locale, con VibeWarden ${esc(version)}.`,
+      )
+    : tr(
+        `Secrets are shown only in masked form. This report was created on your computer: no data was sent to VibeWarden. <a href="${esc(HOMEPAGE)}" rel="noreferrer">${esc(HOMEPAGE)}</a>`,
+        `I segreti sono mostrati solo in forma mascherata. Questo report è stato generato sul tuo computer: nessun dato è stato inviato a VibeWarden. <a href="${esc(HOMEPAGE)}" rel="noreferrer">${esc(HOMEPAGE)}</a>`,
+      );
   return `<!doctype html>
-<html lang="it">
+<html lang="${getLang()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${SCRIPT_HASH}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-${SCRIPT_HASH}'">
 <meta name="referrer" content="no-referrer">
-<title>VibeWarden · ${esc(result.projectName)}</title>
+<title>${esc(branded ? by : 'VibeWarden')} · ${esc(result.projectName)}</title>
 <style>${CSS}</style>
 </head>
 <body>
 <main>
 <header>
-<h1>Report di sicurezza: ${esc(result.projectName)}</h1>
-<p class="meta">VibeWarden ${esc(version)} · ${esc(date)} · ${result.filesScanned} file analizzati</p>
+${brandHeader}
+<h1>${esc(tr(`Security report: ${result.projectName}`, `Report di sicurezza: ${result.projectName}`))}</h1>
+${clientLine}
+<p class="meta">${branded ? '' : `VibeWarden ${esc(version)} · `}${esc(date)} · ${esc(tr(`${result.filesScanned} files scanned`, `${result.filesScanned} file analizzati`))}</p>
 </header>
-<section class="summary" aria-label="Riepilogo">
+<section class="summary" aria-label="${esc(tr('Summary', 'Riepilogo'))}">
 <div class="score">${result.score}<small>/100</small></div>
-<div class="verdict">${VERDICT(result.score)}</div>
-<div class="counts">${SEVERITIES.map((s) => `<span class="badge ${s}">${counts[s]} ${SEVERITY_IT[s]}</span>`).join('')}</div>
+<div class="verdict">${verdict(result.score)}</div>
+<div class="counts">${SEVERITIES.map((s) => `<span class="badge ${s}">${counts[s]} ${severityLabel(s)}</span>`).join('')}</div>
 </section>
-${result.warnings.map((w) => `<p class="meta">Avviso: ${esc(w.message)}</p>`).join('\n')}
+${result.warnings.map((w) => `<p class="meta">${tr('Warning', 'Avviso')}: ${esc(w.message)}</p>`).join('\n')}
 ${
   result.findings.length === 0
-    ? '<p class="empty">Nessun problema trovato dai controlli eseguiti.</p>'
-    : `<div class="filters" role="group" aria-label="Filtra per gravità">
-<button type="button" data-filter="all" aria-pressed="true">Tutti (${result.findings.length})</button>
-${SEVERITIES.filter((s) => counts[s] > 0).map((s) => `<button type="button" data-filter="${s}" aria-pressed="false">${SEVERITY_IT[s]} (${counts[s]})</button>`).join('\n')}
+    ? `<p class="empty">${tr('No problems found by the checks that ran.', 'Nessun problema trovato dai controlli eseguiti.')}</p>`
+    : `<div class="filters" role="group" aria-label="${esc(tr('Filter by severity', 'Filtra per gravità'))}">
+<button type="button" data-filter="all" aria-pressed="true">${tr('All', 'Tutti')} (${result.findings.length})</button>
+${SEVERITIES.filter((s) => counts[s] > 0).map((s) => `<button type="button" data-filter="${s}" aria-pressed="false">${severityLabel(s)} (${counts[s]})</button>`).join('\n')}
 </div>
 ${findings}`
 }
-<footer>I segreti sono mostrati solo in forma mascherata. Questo report è stato generato sul tuo computer: nessun dato è stato inviato a VibeWarden. <a href="${esc(HOMEPAGE)}" rel="noreferrer">${esc(HOMEPAGE)}</a></footer>
+<footer>${footer}</footer>
 </main>
 <script>${SCRIPT}</script>
 </body>
@@ -107,16 +175,16 @@ function renderFinding(f: Finding, index: number): string {
   const id = `prompt-${index + 1}`;
   const where = `${f.file}${f.line ? `:${f.line}` : ''}${f.commit ? ` (commit ${f.commit})` : ''}`;
   return `<article class="finding" data-sev="${f.severity}">
-<span class="badge ${f.severity}">${SEVERITY_IT[f.severity]}</span>${f.needsReview ? '<span class="review">da verificare</span>' : ''}
+<span class="badge ${f.severity}">${severityLabel(f.severity)}</span>${f.needsReview ? `<span class="review">${tr('to verify', 'da verificare')}</span>` : ''}
 <h2>${index + 1}. ${esc(f.title)} <code>${esc(f.ruleId)}</code></h2>
 <div class="where">${esc(where)}</div>
-${f.secret ? `<p>Segreto: <code>${esc(f.secret.masked)}</code> (${esc(f.secret.type)})</p>` : ''}
+${f.secret ? `<p>${tr('Secret', 'Segreto')}: <code>${esc(f.secret.masked)}</code> (${esc(f.secret.type)})</p>` : ''}
 <pre>${esc(f.evidence)}</pre>
 <p>${esc(f.risk)}</p>
 <details>
-<summary>Prompt di correzione per Claude Code o Cursor</summary>
+<summary>${tr('Fix prompt for Claude Code or Cursor', 'Prompt di correzione per Claude Code o Cursor')}</summary>
 <pre id="${id}">${esc(renderPrompt(f))}</pre>
-<button type="button" data-copy="${id}">Copia prompt</button>
+<button type="button" data-copy="${id}" data-copied="${tr('Copied', 'Copiato')}" data-selected="${esc(tr('Selected: press Ctrl+C', 'Selezionato: premi Ctrl+C'))}">${tr('Copy prompt', 'Copia prompt')}</button>
 </details>
 </article>`;
 }

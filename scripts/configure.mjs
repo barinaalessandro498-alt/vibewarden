@@ -41,7 +41,20 @@ const edit = (rel, transform) => {
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const DOCS = ['README.md', 'plugin/README.md', 'docs/github-action.md', 'docs/pubblicazione.md', 'site/public/index.html', 'site/public/bot.html'];
+const DOCS = [
+  'README.md',
+  'README.it.md',
+  'plugin/README.md',
+  'docs/github-action.md',
+  'docs/github-action.it.md',
+  'docs/pubblicazione.md',
+  'site/public/index.html',
+  'site/public/it/index.html',
+  'site/public/bot.html',
+  'site/public/it/bot.html',
+];
+const LANDINGS = ['site/public/index.html', 'site/public/it/index.html'];
+const PRIVACY = ['site/public/privacy.html', 'site/public/it/privacy.html'];
 
 const user = values['github-user'];
 if (user !== undefined) {
@@ -66,8 +79,9 @@ if (homepage !== undefined) {
     'src/core/util.ts',
     '.claude-plugin/marketplace.json',
     'plugin/.claude-plugin/plugin.json',
-    'site/public/index.html',
+    ...LANDINGS,
     'site/public/bot.html',
+    'site/public/it/bot.html',
   ];
   for (const rel of files) edit(rel, (text) => text.replace(new RegExp(escapeRegExp(current), 'g'), homepage));
 }
@@ -88,7 +102,7 @@ if (values['store-id'] !== undefined || values['product-id'] !== undefined) {
 const checkout = values['checkout-url'];
 if (checkout !== undefined) {
   if (!/^https:\/\/[a-z0-9-]+\.lemonsqueezy\.com\/[\w./?=&-]+$/i.test(checkout)) fail('checkout-url deve essere un link https://<negozio>.lemonsqueezy.com/...');
-  edit('site/public/index.html', (text) =>
+  for (const page of LANDINGS) edit(page, (text) =>
     text
       .replace(/href="[^"]*" data-checkout/, `href="${escapeHtml(checkout)}" data-checkout`)
       // Pro ora si può comprare: compare "Acquista Pro", sparisce la lista d'attesa.
@@ -100,17 +114,17 @@ if (checkout !== undefined) {
 const waitlist = values['waitlist-url'];
 if (waitlist !== undefined) {
   if (!/^https:\/\/[^\s"<>]+$/i.test(waitlist)) fail('waitlist-url deve essere un indirizzo https:// (es. il link di un modulo Tally)');
-  edit('site/public/index.html', (text) => text.replace(/data-waitlist-url="[^"]*"/, `data-waitlist-url="${escapeHtml(waitlist)}"`));
+  for (const page of LANDINGS) edit(page, (text) => text.replace(/data-waitlist-url="[^"]*"/, `data-waitlist-url="${escapeHtml(waitlist)}"`));
 }
 
 if (values['owner-name'] !== undefined) {
-  edit('site/public/privacy.html', (text) => text.replace(/(<span data-owner>)[^<]*(<\/span>)/, `$1${escapeHtml(values['owner-name'])}$2`));
+  for (const page of PRIVACY) edit(page, (text) => text.replace(/(<span data-owner>)[^<]*(<\/span>)/, `$1${escapeHtml(values['owner-name'])}$2`));
 }
 if (values['contact-email'] !== undefined) {
   if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(values['contact-email'])) fail('email non valida');
-  edit('site/public/privacy.html', (text) => text.replace(/(<span data-email>)[^<]*(<\/span>)/, `$1${escapeHtml(values['contact-email'])}$2`));
+  for (const page of PRIVACY) edit(page, (text) => text.replace(/(<span data-email>)[^<]*(<\/span>)/, `$1${escapeHtml(values['contact-email'])}$2`));
   // Senza un modulo esterno, la lista d'attesa di Pro arriva a questo indirizzo via email.
-  edit('site/public/index.html', (text) => text.replace(/data-waitlist-email="[^"]*"/, `data-waitlist-email="${escapeHtml(values['contact-email'])}"`));
+  for (const page of LANDINGS) edit(page, (text) => text.replace(/data-waitlist-email="[^"]*"/, `data-waitlist-email="${escapeHtml(values['contact-email'])}"`));
 }
 
 const version = values.version;

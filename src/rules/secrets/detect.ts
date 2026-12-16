@@ -1,3 +1,4 @@
+import { tr } from '../../core/i18n.ts';
 import { LIMITS } from '../../core/limits.ts';
 import { entropy, fingerprint, maskSecret } from '../../core/mask.ts';
 import { looksLikePlaceholder, SECRET_PATTERNS } from './patterns.ts';
@@ -110,7 +111,7 @@ export function findNamedSecretsInLine(line: string, isEnvFile: boolean): Secret
     // URL, URN (urn:…:token-type), percorsi e riferimenti a variabili non sono valori segreti.
     if (KNOWN_NON_SECRET.test(value) || value.includes(':') || /^[./~]/.test(value) || /\$\{|process\.env|import\.meta/.test(value)) continue;
     if (!looksLikeRandomSecret(value)) continue;
-    hits.push({ ruleId: 'SEC015', type: `Valore di ${leaf}`, masked: maskSecret(value), fingerprint: fingerprint(value), column });
+    hits.push({ ruleId: 'SEC015', type: tr(`Value of ${leaf}`, `Valore di ${leaf}`), masked: maskSecret(value), fingerprint: fingerprint(value), column });
   }
   return hits;
 }
