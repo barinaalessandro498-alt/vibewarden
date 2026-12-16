@@ -58,11 +58,33 @@ const RULES: RuleMeta[] = [
     risk: 'Una chiave privata serve a dimostrare la tua identità a server e servizi. Chi la possiede può farsi passare per te o per il tuo server.',
   },
   {
+    id: 'SEC009',
+    title: 'Chiave segreta di un servizio esterno nel codice',
+    severity: 'critical',
+    category: 'secrets',
+    risk: 'Chiunque veda il codice può usare questa chiave a tuo nome: consumare i tuoi crediti AI, mandare email o messaggi dal tuo account, leggere i dati del servizio collegato. Il conto o il danno ricade su di te.',
+  },
+  {
     id: 'SEC010',
     title: 'Segreto in una variabile visibile dal browser',
     severity: 'critical',
     category: 'secrets',
     risk: 'Le variabili che iniziano con NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_ e simili vengono copiate nel codice che arriva al browser. Chiunque apra il tuo sito può leggerle in pochi clic e usare il segreto a tuo nome.',
+  },
+  {
+    id: 'SEC011',
+    title: 'Password del database scritta nell\'indirizzo di connessione',
+    severity: 'critical',
+    category: 'secrets',
+    risk: 'L\'indirizzo contiene utente e password di un database raggiungibile da internet. Chi lo legge può collegarsi direttamente e leggere, modificare o cancellare tutti i dati, senza passare dalla tua app.',
+  },
+  {
+    id: 'SEC015',
+    title: 'Possibile segreto in una variabile dal nome sensibile',
+    severity: 'medium',
+    category: 'secrets',
+    needsReview: true,
+    risk: 'Un valore lungo e casuale è assegnato a una variabile come JWT_SECRET, apiKey o password. Se è davvero un segreto, chi legge il codice può usarlo: per esempio firmare token di accesso falsi o entrare in un servizio a tuo nome.',
   },
   {
     id: 'SEC020',

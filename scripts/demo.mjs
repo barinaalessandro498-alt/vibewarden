@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 /** Regole che la demo deve far scattare (scansione offline, senza licenza). */
 export const EXPECTED_FREE = [
-  'SEC001', 'SEC002', 'SEC003', 'SEC004', 'SEC005', 'SEC006', 'SEC007', 'SEC008', 'SEC010', 'SEC020',
+  'SEC001', 'SEC002', 'SEC003', 'SEC004', 'SEC005', 'SEC006', 'SEC007', 'SEC008', 'SEC009', 'SEC010', 'SEC011', 'SEC015', 'SEC020',
   'ENV001', 'ENV002', 'DBG001', 'DBG002', 'DBG003', 'COR002', 'COR003', 'DEP002',
   'SUP001', 'SUP002', 'SUP003', 'FIR001', 'API001', 'API002',
 ];
@@ -51,6 +51,9 @@ function fakeSecrets() {
     github: [`gh${'p'}`, rand(36)].join('_'),
     githubOld: [`gh${'p'}`, rand(36)].join('_'),
     pemBody: Array.from({ length: 4 }, () => rand(64, `${ALNUM}+/`)).join('\n'),
+    resend: ['r' + 'e', rand(8), rand(24)].join('_'),
+    dbPassword: rand(22),
+    jwtSecret: rand(48),
   };
 }
 
@@ -124,6 +127,12 @@ function files(s) {
     'config/aws.js': `module.exports = {\n  region: 'eu-south-1',\n  accessKeyId: '${s.awsId}',\n  aws_secret_access_key: '${s.awsSecret}',\n};\n`,
     // SEC007: token GitHub in uno script di rilascio.
     '.github/scripts/release.js': `const token = '${s.github}';\n`,
+    // SEC009: chiave di un servizio esterno (Resend, per le email di conferma).
+    'src/lib/email.ts': `import { Resend } from 'resend';\n\nexport const resend = new Resend('${s.resend}');\n`,
+    // SEC011: password del database nell'indirizzo di connessione.
+    'worker/db.py': `import psycopg\n\nconn = psycopg.connect("postgresql://bookit:${s.dbPassword}@db.bookit-prod.net:5432/bookit")\n`,
+    // SEC015 (da verificare): chiave per firmare i token, senza formato riconoscibile.
+    'src/lib/auth.ts': `export const JWT_SECRET = "${s.jwtSecret}";\n`,
     // SEC008: chiave privata.
     'keys/deploy.pem': `${PEM('BEGIN')}\n${s.pemBody}\n${PEM('END')}\n`,
     // Sicuro: documentazione con valori di esempio.

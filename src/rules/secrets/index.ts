@@ -3,7 +3,7 @@ import { LIMITS } from '../../core/limits.ts';
 import { fingerprint, maskSecret } from '../../core/mask.ts';
 import { DOC_FILE, TEST_FILE } from '../../core/paths.ts';
 import type { Finding, ScanFile, SecretInfo, Severity } from '../../core/types.ts';
-import { evidenceFor, findSecretsInLine, unquote, type SecretHit } from './detect.ts';
+import { evidenceFor, findNamedSecretsInLine, findSecretsInLine, unquote, type SecretHit } from './detect.ts';
 import { looksLikePlaceholder } from './patterns.ts';
 
 /** Prefissi delle variabili che i bundler copiano nel codice del browser. */
@@ -32,7 +32,8 @@ export function checkSecrets(file: ScanFile, lines: string[]): Finding[] {
     // Solo se il segreto è assegnato alla variabile pubblica: in "createClient(NEXT_PUBLIC_URL, '<chiave>')"
     // la variabile pubblica è l'URL, e la chiave è un normale segreto nel codice.
     const publicHits = allHits.filter((h) => ASSIGNED_TO_CLIENT_VAR.test(line.slice(0, h.column - 1)));
-    const hits = allHits.filter((h) => !publicHits.includes(h));
+    // Nella documentazione gli indirizzi di database con password sono quasi sempre esempi.
+    const hits = allHits.filter((h) => !publicHits.includes(h) && !(h.ruleId === 'SEC011' && DOC_FILE.test(file.path)));
 
     for (const hit of publicHits) {
       findings.push(
@@ -59,6 +60,20 @@ export function checkSecrets(file: ScanFile, lines: string[]): Finding[] {
         );
       }
     }
+    // Nessun formato noto: un valore casuale assegnato a un nome come JWT_SECRET è probabilmente un segreto.
+    if (
+      allHits.length === 0 &&
+      checkNames &&
+      file.exposed &&
+      !clientVars.some((v) => line.includes(`${v}=`)) &&
+      !isAwsSecretOfReportedKey(lines, i)
+    ) {
+      for (const hit of findNamedSecretsInLine(line, file.isEnvFile)) {
+        findings.push(
+          makeFinding('SEC015', { file: file.path, line: lineNo, evidence: evidenceFor(line, file.isEnvFile), secret: toSecretInfo(hit) }),
+        );
+      }
+    }
     if (allHits.length > 0 || !checkNames) continue;
     if (file.isEnvFile && line.trimStart().startsWith('#')) continue;
 
@@ -81,6 +96,17 @@ export function checkSecrets(file: ScanFile, lines: string[]): Finding[] {
 
 function toSecretInfo(hit: SecretHit): SecretInfo {
   return { type: hit.type, masked: hit.masked, fingerprint: hit.fingerprint };
+}
+
+const AWS_KEY_ID = /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/;
+
+/** La secret access key accanto a un Access Key ID è già nel finding SEC006 (che diventa critico): non va contata due volte. */
+function isAwsSecretOfReportedKey(lines: string[], index: number): boolean {
+  if (!AWS_SECRET_NAME.test(lines[index] ?? '')) return false;
+  for (let j = Math.max(0, index - 3); j <= Math.min(lines.length - 1, index + 3); j++) {
+    if (AWS_KEY_ID.test(lines[j] ?? '')) return true;
+  }
+  return false;
 }
 
 /** Il solo Access Key ID non basta per autenticarsi: è critico solo se c'è anche il secret vicino. */

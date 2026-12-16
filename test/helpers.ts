@@ -42,7 +42,37 @@ export const fake = {
   github: () => [`gh${'p'}`, rand(36)].join('_'),
   githubPat: () => ['github', 'pat', rand(82, `${ALNUM}_`)].join('_'),
   pemBody: () => Array.from({ length: 3 }, () => rand(64, `${ALNUM}+/`)).join('\n'),
+  // Dalla 0.2.0: altri servizi molto usati nelle app fatte con l'AI. Prefissi spezzati, valori casuali.
+  gemini: () => `${'AI'}${'za'}${rand(35, `${ALNUM}_-`).replace(/[-_]$/, 'x')}`,
+  groq: () => ['g' + 'sk', rand(52)].join('_'),
+  openrouter: () => ['sk', 'or', 'v1', rand(64, HEX)].join('-'),
+  xai: () => ['x' + 'ai', rand(80)].join('-'),
+  huggingface: () => ['h' + 'f', rand(34, LETTERS)].join('_'),
+  replicate: () => ['r' + '8', rand(37)].join('_'),
+  slackBot: () => ['xo' + 'xb', rand(12, DIGITS), rand(13, DIGITS), rand(24)].join('-'),
+  slackWebhook: () => `https://hooks.${'sla' + 'ck'}.com/services/T${rand(10, UPPER_DIGITS)}/B${rand(10, UPPER_DIGITS)}/${rand(24)}`,
+  discordBot: () => `${'M'}${rand(25)}.${rand(6)}.${rand(38)}`,
+  discordWebhook: () => `https://${'disc' + 'ord'}.com/api/webhooks/${rand(18, DIGITS)}/${rand(68, `${ALNUM}_-`).replace(/[-_]$/, 'x')}`,
+  telegram: () => `${rand(10, DIGITS)}:${'A' + 'A'}${rand(33)}`,
+  sendgrid: () => ['S' + 'G', rand(22), rand(43)].join('.'),
+  resend: () => ['r' + 'e', rand(8), rand(24)].join('_'),
+  mailgun: () => ['k' + 'ey', rand(32, HEX)].join('-'),
+  twilioKey: () => `${'S' + 'K'}${rand(32, HEX)}`,
+  stripeWebhook: () => ['wh' + 'sec', rand(32)].join('_'),
+  clerkSecret: () => ['sk', 'live', rand(40)].join('_'),
+  supabaseAccess: () => ['s' + 'bp', rand(40, HEX)].join('_'),
+  npm: () => ['n' + 'pm', rand(36)].join('_'),
+  shopify: () => ['shp' + 'at', rand(32, HEX)].join('_'),
+  mapboxSecret: () => `${'s' + 'k'}.${'ey' + 'J'}${rand(60)}.${rand(22)}`,
+  digitalocean: () => ['d' + 'op', 'v1', rand(64, HEX)].join('_'),
+  linear: () => ['l' + 'in', 'api', rand(40)].join('_'),
+  notion: () => ['n' + 'tn', rand(46)].join('_'),
+  dbPassword: () => rand(24),
 };
+
+const HEX = '0123456789abcdef';
+const DIGITS = '0123456789';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 export function scanFile(p: string, extra: Partial<ScanFile> = {}): ScanFile {
   return {

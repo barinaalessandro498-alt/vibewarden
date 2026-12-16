@@ -1,6 +1,6 @@
 {
   "name": "vibewarden",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Trova i problemi di sicurezza nelle app create con l'AI. Tutto in locale: il tuo codice non lascia mai il tuo computer.",
   "license": "MIT",
   "homepage": "https://vibewarden.pages.dev",
@@ -31,6 +31,7 @@
     "dev": "node src/cli.ts",
     "test": "vitest run",
     "smoke": "node scripts/smoke.mjs",
+    "bench": "node scripts/bench.ts",
     "demo": "node scripts/demo.mjs",
     "docs:rules": "node scripts/rules-doc.ts",
     "icon": "node scripts/make-icon.mjs",

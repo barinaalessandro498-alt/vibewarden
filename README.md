@@ -71,6 +71,9 @@ Aggiungili al tuo `.gitignore`.
 | Area | Esempi | Regole |
 |---|---|---|
 | **Segreti** | Chiavi Anthropic, OpenAI, Stripe, Supabase `service_role`, AWS, GitHub, chiavi private. Anche nella **cronologia git** e nelle variabili `NEXT_PUBLIC_` / `VITE_` / `EXPO_PUBLIC_` | SEC001-SEC020 |
+| **Servizi esterni** | Gemini, Groq, OpenRouter, xAI, Hugging Face, Replicate, Slack, Discord, Telegram, SendGrid, Resend, Mailgun, Twilio, Clerk, Stripe webhook, npm, Shopify, Mapbox, DigitalOcean, Linear, Notion | SEC009 |
+| **Database** | Password scritta nell'indirizzo di connessione (Postgres, Supabase, MongoDB, MySQL, Redis) | SEC011 |
+| **Segreti senza formato noto** | Valori casuali assegnati a `JWT_SECRET`, `apiKey`, `password`… *(da verificare)* | SEC015 |
 | **File `.env`** | `.env` salvato nel repository o non escluso da `.gitignore` | ENV001-002 |
 | **Supabase** | Tabelle senza RLS, policy `using (true)`, `service_role` nel codice del browser | SUP001-003 |
 | **Firebase** | Regole Firestore/Storage/Realtime DB aperte a tutti | FIR001 |
@@ -80,12 +83,24 @@ Aggiungili al tuo `.gitignore`.
 | **File di debug** | Dump del database, log, source map pubbliche | DBG001-003 |
 | **Pro** | 7 controlli avanzati Supabase/Firebase e 13 controlli sul sito pubblicato | SUP101-104, FIR101-103, WEB… |
 
-L'elenco completo delle 47 regole, con gravità e spiegazione, è in **[docs/rules.md](docs/rules.md)**. Il punteggio da 0 a 100 è spiegato in **[docs/scoring.md](docs/scoring.md)**.
+L'elenco completo delle 50 regole, con gravità e spiegazione, è in **[docs/rules.md](docs/rules.md)**. Il punteggio da 0 a 100 è spiegato in **[docs/scoring.md](docs/scoring.md)**.
 
 VibeWarden è pensato per dare **pochi falsi allarmi**:
-- la anon key di Supabase e la `apiKey` di Firebase sono pubbliche per design e non vengono segnalate;
+- la anon key di Supabase, la `apiKey` di Firebase e le chiavi pubblicabili (Stripe `pk_`, PostHog `phc_`, Mapbox `pk.`) sono pubbliche per design e non vengono segnalate;
+- gli indirizzi di database locali o in un container (`localhost`, `db`) e quelli con variabili (`${DB_PASS}`) non vengono segnalati;
 - i segnaposto come `your-key-here` o `sk_live_xxxx` non vengono segnalati;
 - una chiave nel tuo `.env.local` ignorato da git è nel posto giusto e non viene segnalata.
+
+### Quanto è accurato
+
+L'accuratezza sui segreti si misura con un banco di prova incluso nel repository (`npm run bench`). Contiene 65 casi: segreti veri di 30 servizi e trappole tipiche, come la configurazione pubblica di Firebase, i segnaposto di `.env.example`, i database locali, gli hash bcrypt e le etichette dell'interfaccia. I segreti sono generati a ogni esecuzione.
+
+| Versione | Segreti trovati (richiamo) | Segnalazioni corrette (precisione) |
+|---|---|---|
+| 0.1.1 | 22,7% | 90,9% |
+| 0.2.0 | 100% | 100% |
+
+Il banco di prova è scritto insieme al motore, quindi dimostra soprattutto che i casi previsti funzionano. Per questo la 0.2.0 è stata provata anche su 26.693 file reali di 30 librerie molto usate (Next.js, Supabase, Firebase, Stripe, OpenAI, Discord, Telegram e altre), dove i segreti veri sono praticamente assenti: i nuovi controlli non hanno aggiunto nessun falso allarme. Sono numeri di laboratorio: su un progetto reale qualche falso allarme è sempre possibile, e lo puoi zittire con `vibewarden-ignore`.
 
 ## Correggere con l'AI
 
@@ -137,7 +152,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.1.1
+      - uses: barinaalessandro498-alt/vibewarden@v0.2.0
 ```
 
 Il job fallisce se trova problemi gravi. Con una licenza Pro carica i risultati in **GitHub Code Scanning** e pubblica un **commento riassuntivo sulla pull request**. Il commento contiene solo titoli e posizioni, mai estratti o anteprime dei segreti. Tutti i dettagli sono in [docs/github-action.md](docs/github-action.md).
@@ -238,7 +253,8 @@ No. VibeWarden trova gli errori più comuni delle app fatte in fretta. Un punteg
 
 ```bash
 npm install
-npm test            # 184 test, nessuna rete necessaria
+npm test            # 226 test, nessuna rete necessaria
+npm run bench       # banco di prova: precisione e richiamo sui segreti
 npm run build
 npm run demo        # crea demo/vulnerable-app, un'app volutamente vulnerabile
 node dist/cli.js scan demo/vulnerable-app

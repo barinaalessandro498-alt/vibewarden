@@ -17,6 +17,8 @@ const SHARED_TEMPLATE: Record<string, string> = {
   SEC006: 'secret-in-code',
   SEC007: 'secret-in-code',
   SEC008: 'secret-in-code',
+  SEC009: 'secret-in-code',
+  SEC011: 'secret-in-code',
   COR001: 'cors-credentials',
   COR002: 'cors-credentials',
   API001: 'api-no-auth',
@@ -64,6 +66,39 @@ const PROVIDERS: Record<string, { envVar: string; rotate: string }> = {
     envVar: 'PRIVATE_KEY (oppure un file fuori dal repository)',
     rotate: 'genera una nuova coppia di chiavi e sostituisci la chiave pubblica ovunque fosse registrata',
   },
+  SEC011: {
+    envVar: 'DATABASE_URL',
+    rotate:
+      'nel pannello del database cambia la password di quell\'utente (Supabase: Project Settings → Database → Reset database password; Neon, Railway, MongoDB Atlas e Upstash hanno una voce simile) e aggiorna DATABASE_URL dove lo usi',
+  },
+};
+
+/** SEC009 copre molti servizi: variabile e istruzioni dipendono dal tipo di chiave trovata. */
+const SERVICE_PROVIDERS: Record<string, { envVar: string; rotate: string }> = {
+  'Google Gemini API key': { envVar: 'GEMINI_API_KEY', rotate: 'su aistudio.google.com, nella sezione API keys: elimina la chiave e creane una nuova (meglio se limitata alla sola API Gemini)' },
+  'Groq API key': { envVar: 'GROQ_API_KEY', rotate: 'su console.groq.com, nella sezione API Keys: revoca la chiave e creane una nuova' },
+  'OpenRouter API key': { envVar: 'OPENROUTER_API_KEY', rotate: 'su openrouter.ai, nella pagina Keys: disattiva la chiave e creane una nuova, magari con un limite di spesa' },
+  'xAI API key': { envVar: 'XAI_API_KEY', rotate: 'su console.x.ai, nella sezione API Keys: elimina la chiave e creane una nuova' },
+  'Hugging Face token': { envVar: 'HF_TOKEN', rotate: 'su huggingface.co, Settings → Access Tokens: invalida il token e creane uno con i permessi minimi' },
+  'Replicate API token': { envVar: 'REPLICATE_API_TOKEN', rotate: 'su replicate.com, Account settings → API tokens: disattiva il token e creane uno nuovo' },
+  'Slack token': { envVar: 'SLACK_BOT_TOKEN', rotate: 'su api.slack.com/apps, nell\'app → OAuth & Permissions: revoca il token e reinstalla l\'app per averne uno nuovo' },
+  'Slack webhook': { envVar: 'SLACK_WEBHOOK_URL', rotate: 'su api.slack.com/apps, nell\'app → Incoming Webhooks: elimina il webhook e creane uno nuovo' },
+  'Discord bot token': { envVar: 'DISCORD_TOKEN', rotate: 'nel Developer Portal di Discord, nella tua applicazione → Bot: usa "Reset Token"' },
+  'Discord webhook': { envVar: 'DISCORD_WEBHOOK_URL', rotate: 'nelle impostazioni del canale Discord → Integrazioni → Webhook: elimina il webhook e creane uno nuovo' },
+  'Telegram bot token': { envVar: 'TELEGRAM_BOT_TOKEN', rotate: 'su Telegram scrivi a @BotFather il comando /revoke e scegli il bot: ti darà un token nuovo' },
+  'SendGrid API key': { envVar: 'SENDGRID_API_KEY', rotate: 'su app.sendgrid.com, Settings → API Keys: elimina la chiave e creane una con i permessi minimi' },
+  'Resend API key': { envVar: 'RESEND_API_KEY', rotate: 'su resend.com, nella sezione API Keys: elimina la chiave e creane una nuova' },
+  'Mailgun API key': { envVar: 'MAILGUN_API_KEY', rotate: 'su app.mailgun.com, nella sezione API Security: rigenera la chiave' },
+  'Twilio API key': { envVar: 'TWILIO_API_KEY e TWILIO_API_SECRET', rotate: 'nella Console Twilio, Account → API keys & tokens: elimina la chiave e creane una nuova' },
+  'Stripe webhook secret': { envVar: 'STRIPE_WEBHOOK_SECRET', rotate: 'nella Dashboard Stripe, Developers → Webhooks: apri l\'endpoint e usa "Roll secret"' },
+  'Clerk secret key': { envVar: 'CLERK_SECRET_KEY', rotate: 'nella dashboard Clerk, Configure → API Keys: crea una nuova chiave segreta ed elimina la vecchia' },
+  'Supabase access token': { envVar: 'SUPABASE_ACCESS_TOKEN', rotate: 'su supabase.com, Account → Access Tokens: revoca il token' },
+  'npm token': { envVar: 'NPM_TOKEN', rotate: 'su npmjs.com, Access Tokens: elimina il token e creane uno granulare con i permessi minimi' },
+  'Shopify access token': { envVar: 'SHOPIFY_ACCESS_TOKEN', rotate: 'nell\'admin di Shopify, nell\'app personalizzata: disinstallala e reinstallala per avere un token nuovo' },
+  'Mapbox secret token': { envVar: 'MAPBOX_SECRET_TOKEN', rotate: 'su account.mapbox.com, nella sezione Access tokens: elimina il token segreto e creane uno nuovo' },
+  'DigitalOcean token': { envVar: 'DIGITALOCEAN_TOKEN', rotate: 'su cloud.digitalocean.com, API → Tokens: elimina il token e creane uno con i permessi minimi' },
+  'Linear API key': { envVar: 'LINEAR_API_KEY', rotate: 'su linear.app, Settings → API: revoca la chiave e creane una nuova' },
+  'Notion token': { envVar: 'NOTION_TOKEN', rotate: 'su notion.so/my-integrations, nella tua integrazione: rigenera il secret' },
 };
 
 const ECOSYSTEM_NAME: Record<string, string> = { npm: 'npm', PyPI: 'Python/PyPI' };
@@ -114,7 +149,7 @@ function location(f: Finding): string {
 
 function varsFor(f: Finding): Record<string, string> {
   const d = f.details ?? {};
-  const provider = PROVIDERS[f.ruleId];
+  const provider = (f.ruleId === 'SEC009' ? SERVICE_PROVIDERS[f.secret?.type ?? ''] : undefined) ?? PROVIDERS[f.ruleId];
   const fixed = d.fixed;
   const depSteps = DEP_STEPS[d.ecosystem ?? 'npm'] ?? DEP_STEPS.npm;
   return {

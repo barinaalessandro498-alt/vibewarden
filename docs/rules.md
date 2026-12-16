@@ -2,7 +2,7 @@
 
 <!-- File generato da `npm run docs:rules`: non modificarlo a mano. -->
 
-VibeWarden controlla 47 problemi, 27 nella versione gratuita e 20 con Pro.
+VibeWarden controlla 50 problemi, 30 nella versione gratuita e 20 con Pro.
 Le regole "da verificare" sono euristiche: il prompt di correzione chiede prima all'AI di confermare che il problema esista davvero.
 
 Gravità: **critica** (da correggere subito), **alta**, **media**, **bassa**. Il punteggio è spiegato in [scoring.md](scoring.md).
@@ -19,7 +19,10 @@ Gravità: **critica** (da correggere subito), **alta**, **media**, **bassa**. Il
 | SEC006 | Credenziali AWS nel codice | critica | Free | Con le credenziali AWS un malintenzionato può entrare nei tuoi servizi cloud e rubare file. Spesso le usa anche per accendere server che minano criptovalute, e il conto arriva a te. |
 | SEC007 | Token GitHub nel codice | critica | Free | Un token GitHub permette di leggere, e spesso modificare, i tuoi repository, anche quelli privati. Un malintenzionato potrebbe rubare codice o inserirne di malevolo. |
 | SEC008 | Chiave privata nel codice | critica | Free | Una chiave privata serve a dimostrare la tua identità a server e servizi. Chi la possiede può farsi passare per te o per il tuo server. |
+| SEC009 | Chiave segreta di un servizio esterno nel codice | critica | Free | Chiunque veda il codice può usare questa chiave a tuo nome: consumare i tuoi crediti AI, mandare email o messaggi dal tuo account, leggere i dati del servizio collegato. Il conto o il danno ricade su di te. |
 | SEC010 | Segreto in una variabile visibile dal browser | critica | Free | Le variabili che iniziano con NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_ e simili vengono copiate nel codice che arriva al browser. Chiunque apra il tuo sito può leggerle in pochi clic e usare il segreto a tuo nome. |
+| SEC011 | Password del database scritta nell'indirizzo di connessione | critica | Free | L'indirizzo contiene utente e password di un database raggiungibile da internet. Chi lo legge può collegarsi direttamente e leggere, modificare o cancellare tutti i dati, senza passare dalla tua app. |
+| SEC015 | Possibile segreto in una variabile dal nome sensibile _(da verificare)_ | media | Free | Un valore lungo e casuale è assegnato a una variabile come JWT_SECRET, apiKey o password. Se è davvero un segreto, chi legge il codice può usarlo: per esempio firmare token di accesso falsi o entrare in un servizio a tuo nome. |
 | SEC020 | Segreto ancora presente nella cronologia git | alta | Free | Il segreto non c'è più nei file attuali, ma è ancora nei commit passati. Chi ha accesso al repository può recuperarlo facilmente: va considerato compromesso e rigenerato. |
 
 ## File .env
