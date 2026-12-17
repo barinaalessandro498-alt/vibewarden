@@ -50,7 +50,7 @@ In qualsiasi momento `npm run check:release` ti dice cosa manca. Anche `npm publ
    git push -u origin main
    ```
 
-3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.4.0` nella GitHub Action.
+3. Crea il tag di versione: serve per `uses: <utente>/vibewarden@v0.4.1` nella GitHub Action.
 
    ```powershell
    git tag v0.1.0
@@ -88,7 +88,7 @@ claude plugin validate C:\dev\vibewarden\plugin
    npm publish
    ```
 
-4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.4.0 --version`.
+4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.4.1 --version`.
 
 Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel frattempo è stato preso, scegli un altro nome e cambialo in `package.json`, nel README e nelle skill del plugin.
 
@@ -138,7 +138,8 @@ Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel fra
    | Variabile d'ambiente | `NODE_VERSION` = `22` |
 
 3. **Save and Deploy**. Da quel momento ogni push su `main` aggiorna il sito.
-4. Se `vibewarden.pages.dev` era già preso e Cloudflare ti ha dato un altro indirizzo, aggiorna tutti i riferimenti (User-Agent del bot, link, plugin):
+4. Dominio attuale: dal dicembre 2026 il sito risponde su `https://vibewarden.app` (comprato su Cloudflare Registrar e collegato al progetto Pages in Custom domains); `vibewarden.pages.dev` rimanda lì.
+5. Se `vibewarden.pages.dev` era già preso e Cloudflare ti ha dato un altro indirizzo, aggiorna tutti i riferimenti (User-Agent del bot, link, plugin):
 
    ```powershell
    npm run configure -- --homepage https://<il-tuo-progetto>.pages.dev
@@ -151,7 +152,7 @@ Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel fra
    node dist/cli.js init site
    git add site/public/.well-known/vibewarden.txt; git commit -m "verifica sito"; git push
    # aspetta il deploy, poi:
-   node dist/cli.js scan-url https://vibewarden.pages.dev --key-dir site
+   node dist/cli.js scan-url https://vibewarden.app --key-dir site
    ```
 
    La chiave resta in `site/.vibewarden/`, che è esclusa da git.
@@ -186,5 +187,6 @@ Il sito mostra già un terminale animato fatto in CSS, più leggero di una GIF. 
 | npm | 0 | pacchetti pubblici gratuiti |
 | GitHub | 0 | repository pubblico, Actions gratuite |
 | Cloudflare Pages | 0 | sottodominio `pages.dev` |
+| Dominio vibewarden.app | circa 14 $ l'anno (8,20 $ il primo anno) | Cloudflare Registrar, rinnovo automatico |
 | Lemon Squeezy | 0 | commissione solo sulle vendite |
 | Dominio personalizzato | facoltativo | a pagamento ogni anno, non necessario |

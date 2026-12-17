@@ -1,9 +1,9 @@
 {
   "name": "vibewarden",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Finds security problems in apps built with AI. Everything runs locally: your code never leaves your computer.",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "homepage": "https://vibewarden.pages.dev",
+  "homepage": "https://vibewarden.app",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/barinaalessandro498-alt/vibewarden.git"

@@ -6,4 +6,4 @@ export function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-export const HOMEPAGE = 'https://vibewarden.pages.dev';
+export const HOMEPAGE = 'https://vibewarden.app';

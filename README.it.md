@@ -16,7 +16,7 @@ npx github:barinaalessandro498-alt/vibewarden scan --lang it
 
 I messaggi seguono la lingua del computer: se è in italiano VibeWarden parla italiano da solo, altrimenti usa `--lang it`.
 
-**Prima volta?** Leggi la [guida completa (PDF)](https://vibewarden.pages.dev/it/guida-vibewarden.pdf): prima scansione, correzione con l'AI, hook pre-commit, GitHub Action, controllo del sito e Pro.
+**Prima volta?** Leggi la [guida completa (PDF)](https://vibewarden.app/it/guida-vibewarden.pdf): prima scansione, correzione con l'AI, hook pre-commit, GitHub Action, controllo del sito e Pro.
 
 ## Cosa controlla
 
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
         with:
           lang: it
 ```

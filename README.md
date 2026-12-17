@@ -72,7 +72,7 @@ Every scan also produces:
 
 Add them to your `.gitignore`.
 
-**New to VibeWarden?** Read the [complete guide (PDF)](https://vibewarden.pages.dev/vibewarden-guide.pdf): first scan, fixing with AI, pre-commit hook, GitHub Action, site check and Pro.
+**New to VibeWarden?** Read the [complete guide (PDF)](https://vibewarden.app/vibewarden-guide.pdf): first scan, fixing with AI, pre-commit hook, GitHub Action, site check and Pro.
 
 ## What it checks
 
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
 ```
 
 The job fails if it finds serious problems. It can also upload the results to **GitHub Code Scanning** and post a **summary comment on the pull request**, for free. The comment holds only titles and locations, never excerpts or secret previews. All the details are in [docs/github-action.md](docs/github-action.md).

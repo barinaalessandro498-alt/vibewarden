@@ -19,9 +19,9 @@ Uso commerciale significa usare VibeWarden per lavoro, per esempio:
 - su progetti per clienti paganti, come freelance o agenzia;
 - su un'app o un servizio che vendi o da cui guadagni.
 
-Per questo serve una licenza **VibeWarden Pro** (49 € all'anno a persona): [vibewarden.pages.dev/it/#prezzi](https://vibewarden.pages.dev/it/#prezzi). Pro dà al titolare il diritto di usare VibeWarden per scopi commerciali finché la licenza è attiva. Include anche il report con il tuo marchio e il nome del cliente, e il supporto prioritario.
+Per questo serve una licenza **VibeWarden Pro** (49 € all'anno a persona): [vibewarden.app/it/#prezzi](https://vibewarden.app/it/#prezzi). Pro dà al titolare il diritto di usare VibeWarden per scopi commerciali finché la licenza è attiva. Include anche il report con il tuo marchio e il nome del cliente, e il supporto prioritario.
 
-Pro non è ancora in vendita. Se ti serve una licenza commerciale prima di allora, scrivi all'indirizzo indicato nella [pagina privacy](https://vibewarden.pages.dev/it/privacy.html).
+Pro non è ancora in vendita. Se ti serve una licenza commerciale prima di allora, scrivi all'indirizzo indicato nella [pagina privacy](https://vibewarden.app/it/privacy.html).
 
 ## Versioni precedenti
 

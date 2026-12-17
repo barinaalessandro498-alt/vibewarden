@@ -87,7 +87,7 @@ describe('scan-url su un sito di prova locale', () => {
       };
       (routes[req.url ?? ''] ?? (() => { res.statusCode = 404; res.end(); }))();
     });
-    const r = await runUrlScan({ url: `http://127.0.0.1:${s.port}/`, siteKey, userAgent: 'VibeWardenBot/test (+https://vibewarden.pages.dev/bot)', testOverrides: local });
+    const r = await runUrlScan({ url: `http://127.0.0.1:${s.port}/`, siteKey, userAgent: 'VibeWardenBot/test (+https://vibewarden.app/bot)', testOverrides: local });
     s.close();
     const ids = r.findings.map((f) => f.ruleId).sort();
     expect(ids).toEqual(['WEB001', 'WEB002', 'WEB003', 'WEB004', 'WEB005', 'WEB010', 'WEB012', 'WEB013', 'WEB014', 'WEB020']);

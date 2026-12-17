@@ -122,7 +122,7 @@ describe('report con il marchio (Pro)', () => {
     expect(html).toContain('data:image/svg+xml;base64,');
     expect(html).toContain("img-src data:");
     expect(html).toContain('Report prepared by Rossi Studio');
-    expect(html).not.toContain('https://vibewarden.pages.dev');
+    expect(html).not.toContain('https://vibewarden.app');
   });
 
   it('senza marchio resta il report standard, in italiano se la lingua è l\'italiano', () => {
@@ -130,7 +130,7 @@ describe('report con il marchio (Pro)', () => {
     const html = renderHtmlReport(result(), '9.9.9');
     expect(html).toContain('<html lang="it">');
     expect(html).toContain('Report di sicurezza: demo');
-    expect(html).toContain('vibewarden.pages.dev');
+    expect(html).toContain('vibewarden.app');
   });
 
   it('logo: solo immagini e al massimo 200 KB', () => {

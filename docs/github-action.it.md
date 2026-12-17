@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21 # serve al controllo degli ultimi 20 commit
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
         with:
           lang: it
 ```
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.0
+      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
         with:
           lang: it
           upload-sarif: 'true'
@@ -65,7 +65,7 @@ jobs:
 | `upload-sarif` | `false` | Carica i risultati in Code Scanning |
 | `pr-comment` | `false` | Commento riassuntivo sulla PR |
 | `lang` | `en` | Lingua del commento e dei messaggi (`en` o `it`) |
-| `version` | `0.4.0` | Versione di VibeWarden da eseguire (un tag di questo repository) |
+| `version` | `0.4.1` | Versione di VibeWarden da eseguire (un tag di questo repository) |
 
 ## Da sapere
 
