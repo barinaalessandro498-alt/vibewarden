@@ -10,7 +10,14 @@ const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const UPPER_DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function rand(n: number, alphabet = ALNUM): string {
-  return [...randomBytes(n)].map((b) => alphabet[b % alphabet.length]).join('');
+  const draw = () => [...randomBytes(n)].map((b) => alphabet[b % alphabet.length]).join('');
+  if (alphabet !== ALNUM || n < 12) return draw();
+  // Un segreto "casuale" nei test deve avere cifre, minuscole e maiuscole: senza, i rilevatori lo scartano
+  // (giustamente) e il test fallirebbe a caso circa una volta su qualche centinaio.
+  for (;;) {
+    const value = draw();
+    if (/\d/.test(value) && /[a-z]/.test(value) && /[A-Z]/.test(value)) return value;
+  }
 }
 
 function b64url(value: unknown): string {
