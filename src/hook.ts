@@ -18,7 +18,7 @@ function hookBlock(version: string): string {
     'elif [ -f node_modules/.bin/vibewarden ]; then',
     '  node_modules/.bin/vibewarden scan --staged',
     'else',
-    `  npx --yes github:barinaalessandro498-alt/vibewarden#v${version} scan --staged`,
+    `  npx --yes github:vibewarden-app/vibewarden#v${version} scan --staged`,
     'fi',
     'vibewarden_status=$?',
     tr('# 3 = secrets found: block the commit. Other errors (e.g. npx offline) do not block:', '# 3 = segreti trovati: blocca il commit. Altri errori (es. npx offline) non bloccano:'),
@@ -45,7 +45,7 @@ function manualInstructions(reason: string, version: string): string {
     tr(`${reason} To be safe I am not changing anything.`, `${reason} Per sicurezza non modifico nulla.`),
     tr('Add this line to your pre-commit hook (with husky: the .husky/pre-commit file):', 'Aggiungi questa riga al tuo hook pre-commit (con husky: il file .husky/pre-commit):'),
     '',
-    `  npx --yes github:barinaalessandro498-alt/vibewarden#v${version} scan --staged`,
+    `  npx --yes github:vibewarden-app/vibewarden#v${version} scan --staged`,
     '',
   ].join('\n');
 }

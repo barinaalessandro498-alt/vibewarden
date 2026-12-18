@@ -9,7 +9,7 @@ Your code never leaves your computer: the scan runs locally. The only network ca
 In Claude Code:
 
 ```
-/plugin marketplace add barinaalessandro498-alt/vibewarden
+/plugin marketplace add vibewarden-app/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
@@ -22,6 +22,6 @@ Claude answers in the language you write in.
 
 ## Requirements
 
-Node.js 22 or later and git. The plugin uses the `vibewarden` command if it is installed, otherwise `npx github:barinaalessandro498-alt/vibewarden`.
+Node.js 22 or later and git. The plugin uses the `vibewarden` command if it is installed, otherwise `npx github:vibewarden-app/vibewarden`.
 
 The plugin uses your Claude Code and your tokens: VibeWarden has no servers and never sees your code.

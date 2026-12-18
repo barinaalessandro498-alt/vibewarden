@@ -68,7 +68,7 @@ function files(s) {
       'Tutti i segreti sono FINTI e generati a caso: non funzionano da nessuna parte.',
       'Non pubblicarla e non usarla come esempio di codice.',
       '',
-      'Prova: `npx github:barinaalessandro498-alt/vibewarden scan .`',
+      'Prova: `npx github:vibewarden-app/vibewarden scan .`',
       '',
     ].join('\n'),
     '.gitignore': 'node_modules/\n.next/\n.env.local\n',

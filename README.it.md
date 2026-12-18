@@ -7,7 +7,7 @@
 Claude Code, Cursor, Lovable e Bolt ti fanno costruire un'app in un pomeriggio. Ogni tanto però lasciano una chiave API nel codice, una tabella Supabase aperta a tutti o un file `.env` nel repository. VibeWarden li trova in pochi secondi e, per ogni problema, scrive il prompt da incollare nel tuo assistente AI per sistemarlo.
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden scan --lang it
+npx github:vibewarden-app/vibewarden scan --lang it
 ```
 
 > **Il tuo codice non lascia mai il tuo computer.** Niente server, niente account, niente telemetria. L'unica chiamata di rete va a [OSV.dev](https://osv.dev), con solo nomi e versioni dei pacchetti, e si spegne con `--offline`.
@@ -57,7 +57,7 @@ Apri `fix-prompts.md`, copia il prompt del problema e incollalo in Claude Code o
 ## Plugin per Claude Code
 
 ```text
-/plugin marketplace add barinaalessandro498-alt/vibewarden
+/plugin marketplace add vibewarden-app/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
@@ -66,7 +66,7 @@ Apri `fix-prompts.md`, copia il prompt del problema e incollalo in Claude Code o
 ## Blocca i segreti prima del commit
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden install-hook
+npx github:vibewarden-app/vibewarden install-hook
 ```
 
 Ogni `git commit` che contiene un segreto o un file `.env` viene fermato. Il controllo guarda solo i file in stage, non usa la rete ed è istantaneo. Un hook già esistente resta com'è; con husky ti viene mostrata la riga da aggiungere.
@@ -86,7 +86,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
+      - uses: vibewarden-app/vibewarden@v0.4.1
         with:
           lang: it
 ```
@@ -96,9 +96,9 @@ Gratis anche il caricamento in **GitHub Code Scanning** e il **commento sulla pu
 ## Controllo del tuo sito pubblicato
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden init          # nella cartella del progetto
+npx github:vibewarden-app/vibewarden init          # nella cartella del progetto
 # pubblica il sito con il file public/.well-known/vibewarden.txt appena creato
-npx github:barinaalessandro498-alt/vibewarden scan-url https://ilmiosito.it
+npx github:vibewarden-app/vibewarden scan-url https://ilmiosito.it
 ```
 
 Solo siti tuoi (verificati con un file che solo il tuo computer può generare), solo richieste GET, al massimo 50 e una al secondo, un solo dominio, nessun indirizzo di rete privato.
@@ -118,14 +118,14 @@ Tutti i controlli e tutti i report sono gratuiti per uso personale e non commerc
 | Supporto prioritario via email | | ✅ |
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden scan --html --brand "Studio Rossi" --brand-logo logo.png --client "Pizzeria Mario" --lang it
+npx github:vibewarden-app/vibewarden scan --html --brand "Studio Rossi" --brand-logo logo.png --client "Pizzeria Mario" --lang it
 ```
 
 Il codice è pubblico ma non open source: vedi [Licenza](#licenza). Pro si attiva con una chiave di licenza (`vibewarden activate <chiave>`), verificata con Lemon Squeezy e poi valida **offline per 30 giorni**.
 
 ## Riferimento dei comandi
 
-Con npx anteponi `npx github:barinaalessandro498-alt/vibewarden` al posto di `vibewarden`, oppure installalo una volta con `npm install -g github:barinaalessandro498-alt/vibewarden`. L'elenco completo delle opzioni è in `vibewarden help --lang it`.
+Con npx anteponi `npx github:vibewarden-app/vibewarden` al posto di `vibewarden`, oppure installalo una volta con `npm install -g github:vibewarden-app/vibewarden`. L'elenco completo delle opzioni è in `vibewarden help --lang it`.
 
 **Codici di uscita:** `0` ok, `1` problemi sopra la soglia di `--fail-on`, `2` errore, `3` commit da bloccare (solo con `--staged`).
 

@@ -40,8 +40,8 @@ export function renderPrComment(result: ScanResult, version: string): string {
     lines.push(
       '',
       tr(
-        '> To fix them run `npx github:barinaalessandro498-alt/vibewarden scan` on your computer: `fix-prompts.md` contains a prompt ready to paste into Claude Code or Cursor.',
-        '> Per correggerli esegui `npx github:barinaalessandro498-alt/vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
+        '> To fix them run `npx github:vibewarden-app/vibewarden scan` on your computer: `fix-prompts.md` contains a prompt ready to paste into Claude Code or Cursor.',
+        '> Per correggerli esegui `npx github:vibewarden-app/vibewarden scan` sul tuo computer: `fix-prompts.md` contiene un prompt pronto da incollare in Claude Code o Cursor.',
       ),
     );
   }

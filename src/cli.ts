@@ -30,7 +30,7 @@ import { runStagedScan } from './staged.ts';
 class UsageError extends Error {}
 
 const EXIT_BLOCK_COMMIT = 3;
-const NPX = 'npx github:barinaalessandro498-alt/vibewarden';
+const NPX = 'npx github:vibewarden-app/vibewarden';
 
 const VERSION = readVersion();
 

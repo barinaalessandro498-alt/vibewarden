@@ -4,7 +4,7 @@ Questa guida porta VibeWarden da `C:\dev\vibewarden` a un prodotto pubblicato: p
 
 **Costi ricorrenti: zero.** npm, GitHub (repository pubblico), Cloudflare Pages (sottodominio `pages.dev`) e Lemon Squeezy non hanno canoni. Lemon Squeezy trattiene una commissione solo sulle vendite.
 
-> **Aggiornamento 16/12/2026: distribuzione da GitHub.** L'account npm che ha pubblicato la 0.1.0 non è accessibile, quindi dalla 0.1.1 VibeWarden si installa direttamente da GitHub: `npx github:barinaalessandro498-alt/vibewarden scan` (o `#vX.Y.Z` per una versione precisa). Per pubblicare una versione basta il tag `vX.Y.Z` sul repository: lo script `prepare` compila il pacchetto sul computer di chi lo installa. Il workflow `publish.yml` verso npm fallirà finché non si configura un account npm: è normale. Le sezioni 4 e 7 restano valide se un giorno torni su npm.
+> **Aggiornamento 16/12/2026: distribuzione da GitHub.** L'account npm che ha pubblicato la 0.1.0 non è accessibile, quindi dalla 0.1.1 VibeWarden si installa direttamente da GitHub: `npx github:vibewarden-app/vibewarden scan` (o `#vX.Y.Z` per una versione precisa). Per pubblicare una versione basta il tag `vX.Y.Z` sul repository: lo script `prepare` compila il pacchetto sul computer di chi lo installa. Il workflow `publish.yml` verso npm fallirà finché non si configura un account npm: è normale. Le sezioni 4 e 7 restano valide se un giorno torni su npm.
 
 ---
 
@@ -88,7 +88,7 @@ claude plugin validate C:\dev\vibewarden\plugin
    npm publish
    ```
 
-4. Verifica da un'altra cartella: `npx github:barinaalessandro498-alt/vibewarden#v0.4.1 --version`.
+4. Verifica da un'altra cartella: `npx github:vibewarden-app/vibewarden#v0.4.1 --version`.
 
 Il nome `vibewarden` era libero al 27/11/2026. Se npm lo rifiuta perché nel frattempo è stato preso, scegli un altro nome e cambialo in `package.json`, nel README e nelle skill del plugin.
 
@@ -172,7 +172,7 @@ git tag -f v1; git push -f origin v1       # sposta il tag "principale" della Gi
 
 Il workflow controlla che il tag coincida con la versione di `package.json`, esegue test e build e pubblica. Lo segui in **Actions → Pubblica su npm**.
 
-Configurazione da fare **una volta sola** su npmjs.com: pacchetto `vibewarden` → **Settings → Trusted Publisher → GitHub Actions**, con utente `barinaalessandro498-alt`, repository `vibewarden` (il nome esatto del repository su GitHub), workflow `publish.yml`, environment `npm`. Poi, nella stessa pagina, scegli **"Require two-factor authentication and disallow tokens"**: da quel momento si può pubblicare solo dal workflow.
+Configurazione da fare **una volta sola** su npmjs.com: pacchetto `vibewarden` → **Settings → Trusted Publisher → GitHub Actions**, con organizzazione `vibewarden-app`, repository `vibewarden` (il nome esatto del repository su GitHub), workflow `publish.yml`, environment `npm`. Poi, nella stessa pagina, scegli **"Require two-factor authentication and disallow tokens"**: da quel momento si può pubblicare solo dal workflow.
 
 Cloudflare aggiorna il sito da solo. Chi usa il plugin riceve la nuova versione con `/plugin marketplace update vibewarden`.
 

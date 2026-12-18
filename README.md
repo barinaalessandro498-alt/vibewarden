@@ -7,7 +7,7 @@
 Claude Code, Cursor, Lovable and Bolt let you build an app in an afternoon. Now and then they also leave an API key in the code, a Supabase table open to everyone or a `.env` file in the repository. VibeWarden finds them in seconds and, for each problem, writes the prompt to paste into your AI assistant to fix it.
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden scan
+npx github:vibewarden-app/vibewarden scan
 ```
 
 > **Your code never leaves your computer.** No servers, no account, no telemetry. The only network call goes to [OSV.dev](https://osv.dev), with just package names and versions, and `--offline` turns it off.
@@ -124,7 +124,7 @@ The prompts are built from templates written by hand for each rule, **with no AI
 ## Claude Code plugin
 
 ```text
-/plugin marketplace add barinaalessandro498-alt/vibewarden
+/plugin marketplace add vibewarden-app/vibewarden
 /plugin install vibewarden@vibewarden
 ```
 
@@ -136,7 +136,7 @@ The prompts are built from templates written by hand for each rule, **with no AI
 ## Block secrets before the commit
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden install-hook
+npx github:vibewarden-app/vibewarden install-hook
 ```
 
 From then on every `git commit` that contains a secret or a `.env` file is stopped. The check looks **only at staged files**, uses no network and is instant.
@@ -160,7 +160,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 21
-      - uses: barinaalessandro498-alt/vibewarden@v0.4.1
+      - uses: vibewarden-app/vibewarden@v0.4.1
 ```
 
 The job fails if it finds serious problems. It can also upload the results to **GitHub Code Scanning** and post a **summary comment on the pull request**, for free. The comment holds only titles and locations, never excerpts or secret previews. All the details are in [docs/github-action.md](docs/github-action.md).
@@ -170,9 +170,9 @@ The job fails if it finds serious problems. It can also upload the results to **
 Besides the code, VibeWarden can check the site **already online**: downloadable `.env` or `.git` files, secrets in the JavaScript, source maps, security headers, session cookies, HTTPS certificate.
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden init          # in the project folder
+npx github:vibewarden-app/vibewarden init          # in the project folder
 # publish the site with the public/.well-known/vibewarden.txt file just created
-npx github:barinaalessandro498-alt/vibewarden scan-url https://mysite.com
+npx github:vibewarden-app/vibewarden scan-url https://mysite.com
 ```
 
 The rules, written in the code and impossible to switch off:
@@ -196,14 +196,14 @@ Every check and every report is free for personal and non-commercial use, with n
 | Priority email support | | ✅ |
 
 ```bash
-npx github:barinaalessandro498-alt/vibewarden scan --html --brand "Rossi Studio" --brand-logo logo.png --client "Pizzeria Mario"
+npx github:vibewarden-app/vibewarden scan --html --brand "Rossi Studio" --brand-logo logo.png --client "Pizzeria Mario"
 ```
 
 The code is public but not open source: see [Licence](#licence). Pro is activated with a licence key (`vibewarden activate <key>`), checked with Lemon Squeezy and then valid **offline for 30 days**.
 
 ## Command reference
 
-With npx, put `npx github:barinaalessandro498-alt/vibewarden` in place of `vibewarden`, or install it once with `npm install -g github:barinaalessandro498-alt/vibewarden`.
+With npx, put `npx github:vibewarden-app/vibewarden` in place of `vibewarden`, or install it once with `npm install -g github:vibewarden-app/vibewarden`.
 
 ```text
 vibewarden scan [folder]            Scans a project (default: the current folder)
